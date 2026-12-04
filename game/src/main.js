@@ -80,7 +80,7 @@ function runGame() {
     accumulator = 0;
     screen = SCREEN_PLAY;
     audio.unlock();
-    announce('Bermain. Temukan ' + SITES.length + ' situs di Gugus Kenanga.');
+    announce('Playing. Find ' + SITES.length + ' sites in the Kenanga Cluster.');
   }
 
   function endGame(win) {
@@ -91,10 +91,10 @@ function runGame() {
         saveBest(best);
       }
       audio.win();
-      announce('Misi selesai! Skor ' + world.state.score + '.');
+      announce('Mission complete! Score ' + world.state.score + '.');
     } else {
       audio.lose();
-      announce('Misi gagal: ' + world.state.outcomeReason + '.');
+      announce('Mission failed: ' + world.state.outcomeReason + '.');
     }
   }
 
@@ -102,7 +102,7 @@ function runGame() {
     const actions = input.takeActions();
     if (actions & ACTION_MUTE) {
       audio.setMuted(!audio.isMuted());
-      announce(audio.isMuted() ? 'Suara mati.' : 'Suara hidup.');
+      announce(audio.isMuted() ? 'Sound off.' : 'Sound on.');
     }
     if (actions & ACTION_CONFIRM) {
       audio.unlock();
@@ -113,10 +113,10 @@ function runGame() {
     if (actions & ACTION_PAUSE) {
       if (screen === SCREEN_PLAY) {
         screen = SCREEN_PAUSED;
-        announce('Jeda.');
+        announce('Paused.');
       } else if (screen === SCREEN_PAUSED) {
         screen = SCREEN_PLAY;
-        announce('Lanjut.');
+        announce('Resuming.');
       }
     }
     if (screen === SCREEN_PLAY) {
@@ -149,7 +149,7 @@ function runGame() {
     if (events & EVENT_PICKUP) audio.pickup();
     if (events & EVENT_HIT) {
       audio.hit();
-      announce('Lambung ' + Math.round(world.state.hull) + '.');
+      announce('Hull ' + Math.round(world.state.hull) + '.');
     }
     // The outcome can also be set by a zero-dt action step (dock-to-win),
     // so read it from state, not only from this step's events.
@@ -176,11 +176,11 @@ function runGame() {
   document.addEventListener('visibilitychange', () => {
     if (document.hidden && screen === SCREEN_PLAY) {
       screen = SCREEN_PAUSED;
-      announce('Jeda.');
+      announce('Paused.');
     }
   });
 
-  announce('Penjelajah Antariksa. Tekan Enter untuk mulai.');
+  announce('Space Explorer. Press Enter to start.');
   requestAnimationFrame(frame);
 }
 

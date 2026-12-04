@@ -123,7 +123,7 @@ export function createRenderer(canvas, seed) {
       context.arc(p.x, p.y, p.r, 0, TAU);
       context.fill();
     }
-    if (!labelHidden(NEBULA.x, NEBULA.y + NEBULA.radius + 18, 15, 'KABUT NILAM', true)) text('KABUT NILAM', NEBULA.x, NEBULA.y + NEBULA.radius + 18, 15, 'rgba(170, 150, 255, 0.75)', 'center', true);
+    if (!labelHidden(NEBULA.x, NEBULA.y + NEBULA.radius + 18, 15, 'NILAM MIST', true)) text('NILAM MIST', NEBULA.x, NEBULA.y + NEBULA.radius + 18, 15, 'rgba(170, 150, 255, 0.75)', 'center', true);
   }
 
   function drawStar(elapsed) {
@@ -137,7 +137,7 @@ export function createRenderer(canvas, seed) {
     context.arc(STAR.x, STAR.y, STAR.flareRadius, 0, TAU);
     context.stroke();
     context.restore();
-    if (!labelHidden(STAR.x, STAR.y - STAR.flareRadius - 8, 14, 'ZONA SUAR', true)) text('ZONA SUAR', STAR.x, STAR.y - STAR.flareRadius - 8, 14, 'rgba(255, 150, 80, 0.9)', 'center', true);
+    if (!labelHidden(STAR.x, STAR.y - STAR.flareRadius - 8, 14, 'FLARE ZONE', true)) text('FLARE ZONE', STAR.x, STAR.y - STAR.flareRadius - 8, 14, 'rgba(255, 150, 80, 0.9)', 'center', true);
     const glow = context.createRadialGradient(STAR.x, STAR.y, 10, STAR.x, STAR.y, 130);
     glow.addColorStop(0, 'rgba(255, 220, 120, 0.95)');
     glow.addColorStop(0.35, 'rgba(255, 160, 60, 0.55)');
@@ -184,7 +184,7 @@ export function createRenderer(canvas, seed) {
     context.beginPath();
     context.arc(x, y, 4, 0, TAU);
     context.fill();
-    if (!labelHidden(x, y + STATION.radius + 22, 15, 'STASIUN KENANGA', true)) textOutlined('STASIUN KENANGA', x, y + STATION.radius + 22, 15, '#ffffff', 'center');
+    if (!labelHidden(x, y + STATION.radius + 22, 15, 'KENANGA STATION', true)) textOutlined('KENANGA STATION', x, y + STATION.radius + 22, 15, '#ffffff', 'center');
   }
 
   function drawPlanet(site, elapsed) {
@@ -343,7 +343,7 @@ export function createRenderer(canvas, seed) {
     context.stroke();
     const label = site.discovered ? '✓ ' + site.name : site.name;
     if (!labelHidden(x, y + r + 22, 15, label, true)) textOutlined(label, x, y + r + 22, 15, site.discovered ? '#5ee88a' : '#ffffff', 'center');
-    if (site.id === 'melati' && !labelHidden(x, y + r + 40, 13, 'KAPAL KARAM', true)) textOutlined('KAPAL KARAM', x, y + r + 40, 13, '#d7dee6', 'center');
+    if (site.id === 'melati' && !labelHidden(x, y + r + 40, 13, 'SHIPWRECK', true)) textOutlined('SHIPWRECK', x, y + r + 40, 13, '#d7dee6', 'center');
   }
 
   function drawAsteroids() {
@@ -474,7 +474,7 @@ export function createRenderer(canvas, seed) {
         context.arc(target.x, target.y, target.radius + 14, -Math.PI / 2, -Math.PI / 2 + frac * TAU);
         context.stroke();
         context.restore();
-        const scanLabel = 'MEMINDAI ' + target.name + '… ' + Math.round(frac * 100) + '%';
+        const scanLabel = 'SCANNING ' + target.name + '… ' + Math.round(frac * 100) + '%';
         if (!labelHidden(target.x, target.y - target.radius - 18, 16, scanLabel, true)) textOutlined(scanLabel, target.x, target.y - target.radius - 18, 16, '#ffd23c', 'center');
       }
     }
@@ -497,21 +497,21 @@ export function createRenderer(canvas, seed) {
     context.fillRect(0, 0, FIELD.width, HUD.height);
     context.fillStyle = '#2a3a6b';
     context.fillRect(0, HUD.height - 2, FIELD.width, 2);
-    text('PENJELAJAH ANTARIKSA', 16, 28, 18, '#ffffff', 'left', true);
-    text('GUGUS KENANGA', 16, 52, 14, PALETTE.muted, 'left', true);
-    bar(250, 34, 200, 20, state.fuel / state.maxFuel, PALETTE.fuel, 'BAHAN BAKAR', Math.round(state.fuel) + ' / ' + state.maxFuel);
-    bar(470, 34, 170, 20, state.hull / state.maxHull, PALETTE.hull, 'LAMBUNG', Math.round(state.hull) + ' / ' + state.maxHull);
-    text('KRISTAL', 668, 22, 14, PALETTE.muted, 'left', true);
+    text('SPACE EXPLORER', 16, 28, 18, '#ffffff', 'left', true);
+    text('KENANGA CLUSTER', 16, 52, 14, PALETTE.muted, 'left', true);
+    bar(250, 34, 200, 20, state.fuel / state.maxFuel, PALETTE.fuel, 'FUEL', Math.round(state.fuel) + ' / ' + state.maxFuel);
+    bar(470, 34, 170, 20, state.hull / state.maxHull, PALETTE.hull, 'HULL', Math.round(state.hull) + ' / ' + state.maxHull);
+    text('CRYSTALS', 668, 22, 14, PALETTE.muted, 'left', true);
     text(String(state.kristal), 668, 56, 32, PALETTE.gold, 'left', true);
     text('DATA', 780, 22, 14, PALETTE.muted, 'left', true);
     text(String(state.data), 780, 56, 32, PALETTE.cyan, 'left', true);
-    text('JAM MISI', 880, 22, 14, PALETTE.muted, 'left', true);
+    text('MISSION TIME', 880, 22, 14, PALETTE.muted, 'left', true);
     text(fmt(state.missionTime), 880, 56, 28, '#ffffff', 'left', true);
-    text('PENEMUAN', 1010, 22, 14, PALETTE.muted, 'left', true);
+    text('DISCOVERIES', 1010, 22, 14, PALETTE.muted, 'left', true);
     text(state.discoveries + ' / ' + SITES.length, 1010, 56, 32, PALETTE.green, 'left', true);
     if (state.fuel <= 25 && state.fuel > 0) {
       const blink = Math.floor(state.elapsed * 3) % 2 === 0;
-      if (blink) text('⚠ BAHAN BAKAR RENDAH!', 1240, 30, 18, PALETTE.red, 'right', true);
+      if (blink) text('⚠ LOW FUEL!', 1240, 30, 18, PALETTE.red, 'right', true);
     }
     function fmt(s) {
       const t = Math.max(0, Math.floor(s));
@@ -528,13 +528,13 @@ export function createRenderer(canvas, seed) {
     context.strokeStyle = PALETTE.panelBorder;
     context.lineWidth = 2;
     context.strokeRect(p.x, p.y, p.width, p.height);
-    text('LOG PENEMUAN', p.x + 14, p.y + 30, 20, '#ffffff', 'left', true);
+    text('DISCOVERY LOG', p.x + 14, p.y + 30, 20, '#ffffff', 'left', true);
     context.fillStyle = '#2a3a6b';
     context.fillRect(p.x + 14, p.y + 40, p.width - 28, 2);
     const entries = state.log.slice(-15);
     let y = p.y + 66;
     for (const entry of entries) {
-      const isDiscovery = entry.text.indexOf('PENEMUAN:') === 0;
+      const isDiscovery = entry.text.indexOf('DISCOVERY:') === 0;
       const color = isDiscovery ? PALETTE.green : PALETTE.text;
       const lines = wrapLines(entry.text, p.width - 30, 14);
       text(entry.time, p.x + 14, y, 13, PALETTE.muted, 'left', true);
@@ -546,7 +546,7 @@ export function createRenderer(canvas, seed) {
       y += 4;
       if (y > p.y + p.height - 20) break;
     }
-    if (entries.length === 0) text('Belum ada penemuan.', p.x + 14, p.y + 66, 14, PALETTE.muted, 'left');
+    if (entries.length === 0) text('No discoveries yet.', p.x + 14, p.y + 66, 14, PALETTE.muted, 'left');
   }
 
   function drawBanner(state) {
@@ -562,7 +562,7 @@ export function createRenderer(canvas, seed) {
     context.strokeStyle = PALETTE.banner;
     context.lineWidth = 3;
     context.strokeRect(-320, -58, 640, 96);
-    text('★ PENEMUAN BARU ★', 0, -14, 22, PALETTE.banner, 'center', true);
+    text('★ NEW DISCOVERY ★', 0, -14, 22, PALETTE.banner, 'center', true);
     text(state.banner, 0, 26, 26, '#ffffff', 'center', true);
     context.restore();
   }
@@ -573,14 +573,14 @@ export function createRenderer(canvas, seed) {
   // banner sits in the same band and would slice the line mid-word.
   function drawObjective(state) {
     if (state.banner && state.bannerTime > 0) return;
-    textOutlined('MISI: TEMUKAN ' + SITES.length + ' SITUS — AWAS ZONA SUAR', 482, 116, 30, PALETTE.gold, 'center');
+    textOutlined('MISSION: FIND ' + SITES.length + ' SITES — BEWARE THE FLARE ZONE', 482, 116, 30, PALETTE.gold, 'center');
   }
 
   function drawDockPrompt(state, screen) {
     if (screen !== SCREEN_PLAY || state.docked) return;
     const d = Math.hypot(state.ship.x - STATION.x, state.ship.y - STATION.y);
     if (d <= STATION.dockRadius) {
-      textOutlined('TEKAN E — DOCKING & ISI BAHAN BAKAR', 480, 860, 20, '#ffd23c', 'center');
+      textOutlined('PRESS E — DOCK & REFUEL', 480, 860, 20, '#ffd23c', 'center');
     }
   }
 
@@ -597,22 +597,22 @@ export function createRenderer(canvas, seed) {
     context.strokeStyle = PALETTE.gold;
     context.lineWidth = 3;
     context.strokeRect(x, y, w, h);
-    text('TOKO STASIUN — UPGRADE', x + w / 2, y + 46, 26, PALETTE.gold, 'center', true);
-    text('Bahan bakar penuh. Tekan 1 / 2 / 3 untuk membeli.', x + w / 2, y + 76, 15, PALETTE.muted, 'center');
+    text('KENANGA STATION — UPGRADES', x + w / 2, y + 46, 26, PALETTE.gold, 'center', true);
+    text('Fuel full. Press 1 / 2 / 3 to buy.', x + w / 2, y + 76, 15, PALETTE.muted, 'center');
     const defs = [
-      ['1', 'TANGKI BESAR', 'Bahan bakar maks 100 → 160', 40, state.upgrades.tank],
-      ['2', 'PEMINDAI JAUH', 'Jangkauan pindai +60%', 30, state.upgrades.scanner],
-      ['3', 'PELINDUNG LAMBUNG', 'Lambung +50, kerusakan separuh', 50, state.upgrades.shield],
+      ['1', 'LARGE TANK', 'Max fuel 100 → 160', 40, state.upgrades.tank],
+      ['2', 'LONG-RANGE SCANNER', 'Scan range +60%', 30, state.upgrades.scanner],
+      ['3', 'HULL SHIELD', 'Hull +50, damage halved', 50, state.upgrades.shield],
     ];
     let rowY = y + 116;
     for (const [key, name, desc, cost, owned] of defs) {
       text('[' + key + ']', x + 24, rowY, 20, PALETTE.cyan, 'left', true);
       text(name, x + 76, rowY, 20, '#ffffff', 'left', true);
-      text(owned ? 'TERPASANG ✓' : cost + ' KRISTAL', x + w - 24, rowY, 20, owned ? PALETTE.green : PALETTE.gold, 'right', true);
+      text(owned ? 'INSTALLED ✓' : cost + ' CRYSTALS', x + w - 24, rowY, 20, owned ? PALETTE.green : PALETTE.gold, 'right', true);
       text(desc, x + 76, rowY + 24, 15, PALETTE.muted, 'left');
       rowY += 62;
     }
-    text('Kristal kamu: ' + state.kristal, x + w / 2, y + h - 22, 18, PALETTE.gold, 'center', true);
+    text('Your crystals: ' + state.kristal, x + w / 2, y + h - 22, 18, PALETTE.gold, 'center', true);
   }
 
   // The overlay panel's rect for the frame being painted, or null on
@@ -704,31 +704,31 @@ export function createRenderer(canvas, seed) {
     let spec = null;
     if (screen === SCREEN_TITLE) {
       spec = {
-        title: 'PENJELAJAH ANTARIKSA',
+        title: 'SPACE EXPLORER',
         lines: [
-          'Ekspedisi Gugus Kenanga — temukan ' + SITES.length + ' situs, lalu pulang ke stasiun.',
-          '↑ / W dorong  •  ← → putar  •  ↓ / S rem  •  Klik-tahan: dorong ke kursor',
-          'SPASI pindai  •  E docking & isi bahan bakar  •  1/2/3 beli upgrade  •  P jeda  •  M bisu',
-          'Awas: asteroid merusak lambung, suar Kenanga membakar kapal.',
-          'Skor terbaik: ' + best,
+          'Kenanga Cluster Expedition — find ' + SITES.length + ' sites, then come home to the station.',
+          '↑ / W thrust  •  ← → turn  •  ↓ / S brake  •  Click-hold: thrust toward cursor',
+          'SPACE scan  •  E dock & refuel  •  1/2/3 buy upgrades  •  P pause  •  M mute',
+          'Beware: asteroids damage the hull, Kenanga\'s flares burn the ship.',
+          'Best score: ' + best,
         ],
-        prompt: 'TEKAN ENTER UNTUK MULAI',
+        prompt: 'PRESS ENTER TO START',
       };
     } else if (screen === SCREEN_PAUSED) {
-      spec = { title: 'JEDA', lines: ['Misi menunggu. Kapal melayang aman.'], prompt: 'TEKAN P UNTUK LANJUT' };
+      spec = { title: 'PAUSED', lines: ['The mission waits. The ship drifts safely.'], prompt: 'PRESS P TO CONTINUE' };
     } else if (screen === SCREEN_WIN) {
-      const stats = 'Kristal ' + state.kristal + '  •  Data ' + state.data + '  •  Waktu ' + fmtWin(state.missionTime) + '  •  SKOR ' + state.score;
-      const lines = [stats, '', 'Semua ' + SITES.length + ' situs ditemukan — ekspedisi selesai!'];
+      const stats = 'Crystals ' + state.kristal + '  •  Data ' + state.data + '  •  Time ' + fmtWin(state.missionTime) + '  •  SCORE ' + state.score;
+      const lines = [stats, '', 'All ' + SITES.length + ' sites found — expedition complete!'];
       for (const s of state.sites) lines.push('✓ ' + s.name);
-      spec = { title: 'MISI SELESAI', lines, prompt: 'TEKAN ENTER UNTUK MAIN LAGI' };
+      spec = { title: 'MISSION COMPLETE', lines, prompt: 'PRESS ENTER TO PLAY AGAIN' };
     } else if (screen === SCREEN_LOSE) {
       spec = {
-        title: state.outcomeReason || 'MISI GAGAL',
+        title: state.outcomeReason || 'MISSION FAILED',
         lines: [
-          'Penemuan: ' + state.discoveries + ' / ' + SITES.length + '   •   Kristal ' + state.kristal + '   •   Data ' + state.data,
-          'Jangan menyerah — Gugus Kenanga masih menunggu.',
+          'Discoveries: ' + state.discoveries + ' / ' + SITES.length + '   •   Crystals ' + state.kristal + '   •   Data ' + state.data,
+          'Don\'t give up — the Kenanga Cluster still waits.',
         ],
-        prompt: 'TEKAN R UNTUK COBA LAGI',
+        prompt: 'PRESS R TO TRY AGAIN',
       };
     }
     panelRect = spec ? panelGeom(spec.title, spec.lines, spec.prompt) : null;

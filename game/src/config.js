@@ -30,16 +30,16 @@ export const SCAN = { range: 220, rangeUpgraded: 352, duration: 1.5, cooldown: 3
 // One entry per discovery site. `hidden` sites sit inside the nebula and are
 // not drawn on the map until the ship comes within SCAN.revealRadius.
 export const SITES = [
-  { id: 'samudra', kind: 'planet', name: 'PLANET SAMUDRA', x: 250, y: 290, radius: 34, color: '#2f7fd0', color2: '#7ec8f2', desc: 'Samudra biru — lautan luas menutupi hampir seluruh permukaannya.', hidden: false },
-  { id: 'katala', kind: 'planet', name: 'PLANET KATALA', x: 360, y: 630, radius: 30, color: '#c98f4a', color2: '#e8c07a', desc: 'Gurun Katala — badai pasir menelan kawah-kawah tua.', hidden: false },
-  { id: 'rimba', kind: 'planet', name: 'PLANET RIMBA', x: 630, y: 240, radius: 36, color: '#2e9e4f', color2: '#8fd07a', desc: 'Hutan Rimba — kanopi hijau menutupi benua yang tak terpetakan.', hidden: false },
-  { id: 'bara', kind: 'planet', name: 'PLANET BARA', x: 615, y: 545, radius: 30, color: '#d84a1e', color2: '#f2a03c', desc: 'Bara membara — lava mengalir di dekat zona suar bintang Kenanga.', hidden: false },
-  { id: 'eska', kind: 'planet', name: 'PLANET ESKA', x: 830, y: 170, radius: 32, color: '#cfe8f5', color2: '#ffffff', desc: 'Eska membeku — gletser biru pucat di ujung sistem.', hidden: true },
-  { id: 'puspa', kind: 'planet', name: 'PLANET PUSPA', x: 870, y: 710, radius: 38, color: '#8a5fd0', color2: '#4fd0c0', desc: 'Puspa, taman terjauh — kaya kristal, paling jauh dari rumah.', hidden: true },
-  { id: 'melati', kind: 'derelict', name: 'KAPAL KARAM SS MELATI', x: 855, y: 430, radius: 18, color: '#9aa5b1', color2: '#d7dee6', desc: 'Bangkai SS Melati — log terakhirnya masih tersimpan di reruntuhan.', hidden: true },
-  { id: 'safir', kind: 'planet', name: 'PLANET SAFIR', x: 140, y: 150, radius: 32, color: '#3b5bdb', color2: '#8fb8ff', desc: 'Safir biru tua — sabuk cincin tipis berkilau di kutubnya.', hidden: false },
-  { id: 'lumut', kind: 'planet', name: 'PLANET LUMUT', x: 180, y: 480, radius: 30, color: '#7a9e2e', color2: '#c8e07a', desc: 'Lumut rawa — rawa hijau kekuningan menutupi dataran rendahnya.', hidden: false },
-  { id: 'senja', kind: 'planet', name: 'PLANET SENJA', x: 420, y: 820, radius: 30, color: '#d04a6e', color2: '#f2a0b8', desc: 'Senja merah muda — langitnya selalu seperti matahari terbenam.', hidden: false },
+  { id: 'samudra', kind: 'planet', name: 'PLANET SAMUDRA', x: 250, y: 290, radius: 34, color: '#2f7fd0', color2: '#7ec8f2', desc: 'Blue Samudra — vast oceans cover almost its entire surface.', hidden: false },
+  { id: 'katala', kind: 'planet', name: 'PLANET KATALA', x: 360, y: 630, radius: 30, color: '#c98f4a', color2: '#e8c07a', desc: 'Katala desert — sandstorms swallow ancient craters.', hidden: false },
+  { id: 'rimba', kind: 'planet', name: 'PLANET RIMBA', x: 630, y: 240, radius: 36, color: '#2e9e4f', color2: '#8fd07a', desc: 'Rimba forest — green canopy covers an uncharted continent.', hidden: false },
+  { id: 'bara', kind: 'planet', name: 'PLANET BARA', x: 615, y: 545, radius: 30, color: '#d84a1e', color2: '#f2a03c', desc: 'Burning Bara — lava flows near the Kenanga star\'s flare zone.', hidden: false },
+  { id: 'eska', kind: 'planet', name: 'PLANET ESKA', x: 830, y: 170, radius: 32, color: '#cfe8f5', color2: '#ffffff', desc: 'Frozen Eska — pale blue glaciers at the system\'s edge.', hidden: true },
+  { id: 'puspa', kind: 'planet', name: 'PLANET PUSPA', x: 870, y: 710, radius: 38, color: '#8a5fd0', color2: '#4fd0c0', desc: 'Puspa, the farthest garden — rich in crystals, farthest from home.', hidden: true },
+  { id: 'melati', kind: 'derelict', name: 'WRECK OF SS MELATI', x: 855, y: 430, radius: 18, color: '#9aa5b1', color2: '#d7dee6', desc: 'The SS Melati wreck — its final log still lies in the ruins.', hidden: true },
+  { id: 'safir', kind: 'planet', name: 'PLANET SAFIR', x: 140, y: 150, radius: 32, color: '#3b5bdb', color2: '#8fb8ff', desc: 'Deep-blue Safir — a thin ring band glitters at its poles.', hidden: false },
+  { id: 'lumut', kind: 'planet', name: 'PLANET LUMUT', x: 180, y: 480, radius: 30, color: '#7a9e2e', color2: '#c8e07a', desc: 'Lumut marsh — yellow-green marsh covers its lowlands.', hidden: false },
+  { id: 'senja', kind: 'planet', name: 'PLANET SENJA', x: 420, y: 820, radius: 30, color: '#d04a6e', color2: '#f2a0b8', desc: 'Pink Senja — its sky always looks like sunset.', hidden: false },
 ];
 
 export const NEBULA = { x: 845, y: 300, radius: 210 };
@@ -54,9 +54,9 @@ export const HELIUM_SPOTS = [
 ];
 
 export const UPGRADES = [
-  { id: 'tank', key: '1', name: 'TANGKI BESAR', cost: 40, desc: 'Bahan bakar maks 100 → 160' },
-  { id: 'scanner', key: '2', name: 'PEMINDAI JAUH', cost: 30, desc: 'Jangkauan pindai +60%' },
-  { id: 'shield', key: '3', name: 'PELINDUNG LAMBUNG', cost: 50, desc: 'Lambung +50, kerusakan separuh' },
+  { id: 'tank', key: '1', name: 'LARGE TANK', cost: 40, desc: 'Max fuel 100 → 160' },
+  { id: 'scanner', key: '2', name: 'LONG-RANGE SCANNER', cost: 30, desc: 'Scan range +60%' },
+  { id: 'shield', key: '3', name: 'HULL SHIELD', cost: 50, desc: 'Hull +50, damage halved' },
 ];
 
 export const REWARD = { kristal: 15, data: 20 };

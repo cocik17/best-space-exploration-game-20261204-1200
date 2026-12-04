@@ -1,10 +1,15 @@
-// The hand-in program for Penjelajah Antariksa (Node 22, standard library
+// The hand-in program for Space Explorer (Node 22, standard library
 // only): the game is this directory's game/ folder, plain static files a
 // desktop browser loads offline (game/index.html and its ES modules, no
 // library and no network request), and the program hands it in. It copies
 // game/ and screenshots/ from beside this file to /output and writes
 // /output/dossier.json, the summary the judge reads, with the vendored
-// make.fun library.
+// make.fun library. This is the English UI variant: every user-facing
+// string in the game is English ("SPACE EXPLORER", "MISSION COMPLETE",
+// "KENANGA STATION — UPGRADES", "MISSION: FIND 10 SITES — BEWARE THE
+// FLARE ZONE"), while the mechanics are unchanged from the Indonesian
+// original — 10 discovery sites, 3 station upgrades, the same routes,
+// hazards, fuel and hull.
 //
 // The revised shot set (December 2026) leads with live gameplay instead of
 // the title screen: 1-jelajah.jpg (?shot=play) is the cover, then 2-toko.jpg
@@ -36,9 +41,10 @@ if (existsSync(join(here, 'screenshots'))) cpSync(join(here, 'screenshots'), joi
 // The scorer's own caps (reference/gate.json): only text_max_bytes shapes the
 // bytes; the others refuse an entry the scorer would refuse (more than 4
 // screenshots or one over 256 KiB; more than 993 files in game/ or 48 MiB of
-// game files, in all, or a path under game/ over 1000 bytes). The revised
-// set is exactly 4 screenshots — gameplay cover, shop, discovery, win —
-// each a 1280x900 JPEG under the 256 KiB cap, the first by name the cover.
+// game files, in all, or a path under game/ over 1000 bytes). The English UI
+// variant keeps the revised set exactly: 4 screenshots — gameplay cover,
+// shop, discovery, win — each a 1280x900 JPEG under the 256 KiB cap, the
+// first by name the cover.
 const caps: DossierCaps = {
   text_max_bytes: 163840,
   screenshots: { max: 4, max_bytes: 262144 },

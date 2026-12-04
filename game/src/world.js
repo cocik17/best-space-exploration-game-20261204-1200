@@ -123,10 +123,10 @@ export function createWorld(random) {
     state.hull = Math.max(0, state.hull - real);
     ship.invulnerable = 1;
     spawnParticles(ship.x, ship.y, 18, '#ff7a3c', 130, 0.6);
-    log(cause + ' Lambung -' + Math.round(real) + '.');
+    log(cause + ' Hull -' + Math.round(real) + '.');
     if (state.hull <= 0) {
       state.outcome = 'lose';
-      state.outcomeReason = 'KAPAL HANCUR';
+      state.outcomeReason = 'SHIP DESTROYED';
       return EVENT_LOSE;
     }
     return EVENT_HIT;
@@ -137,13 +137,13 @@ export function createWorld(random) {
     state.discoveries += 1;
     state.kristal += REWARD.kristal;
     state.data += REWARD.data;
-    state.banner = 'PENEMUAN BARU — ' + site.name;
+    state.banner = 'NEW DISCOVERY — ' + site.name;
     state.bannerTime = 2;
     spawnParticles(site.x, site.y, 26, '#ffd23c', 120, 1);
-    log('PENEMUAN: ' + site.name + ' (+' + REWARD.kristal + ' Kristal, +' + REWARD.data + ' Data)');
+    log('DISCOVERY: ' + site.name + ' (+' + REWARD.kristal + ' Crystals, +' + REWARD.data + ' Data)');
     log(site.desc);
     if (state.discoveries === SITES.length) {
-      log('Semua situs ditemukan! Kembali ke Stasiun Kenanga!');
+      log('All sites found! Return to Kenanga Station!');
     }
     return EVENT_DISCOVER;
   }
@@ -152,7 +152,7 @@ export function createWorld(random) {
     const def = UPGRADES.find((u) => u.id === id);
     if (!def || upgrades[id] || !state.docked) return false;
     if (state.kristal < def.cost) {
-      log('Kristal kurang untuk ' + def.name + ' (' + def.cost + ').');
+      log('Not enough crystals for ' + def.name + ' (' + def.cost + ').');
       return false;
     }
     state.kristal -= def.cost;
@@ -165,7 +165,7 @@ export function createWorld(random) {
       state.maxHull = 150;
       state.hull = Math.min(state.maxHull, state.hull + 50);
     }
-    log('Terpasang: ' + def.name + ' (-' + def.cost + ' Kristal).');
+    log('Installed: ' + def.name + ' (-' + def.cost + ' Crystals).');
     return true;
   }
 
@@ -175,13 +175,13 @@ export function createWorld(random) {
     state.shopOpen = true;
     state.fuel = state.maxFuel;
     ship.vx = 0; ship.vy = 0;
-    log('Docking di Stasiun Kenanga. Bahan bakar penuh.');
+    log('Docked at Kenanga Station. Fuel full.');
     if (state.discoveries === SITES.length) {
       state.outcome = 'win';
-      state.outcomeReason = 'MISI SELESAI';
+      state.outcomeReason = 'MISSION COMPLETE';
       const timeBonus = Math.max(0, 900 - Math.floor(state.missionTime));
       state.score = state.kristal + state.data * 10 + timeBonus;
-      log('MISI SELESAI! Skor ' + state.score + '.');
+      log('MISSION COMPLETE! Score ' + state.score + '.');
       return EVENT_DOCK | EVENT_WIN;
     }
     return EVENT_DOCK;
@@ -216,8 +216,8 @@ export function createWorld(random) {
     state.log = [];
     state.lowFuelWarned = false; state.flareWarned = false;
     state.stepCount = 0;
-    log('Misi dimulai. Jelajahi Gugus Kenanga, temukan ' + SITES.length + ' situs.');
-    log('Stasiun Kenanga adalah rumah — docking (E) untuk isi bahan bakar.');
+    log('Mission started. Explore the Kenanga Cluster, find ' + SITES.length + ' sites.');
+    log('Kenanga Station is home — dock (E) to refuel.');
   }
 
   /**
@@ -315,13 +315,13 @@ export function createWorld(random) {
       // Fuel empty while adrift: stranded.
       if (state.fuel <= 0) {
         state.outcome = 'lose';
-        state.outcomeReason = 'BAHAN BAKAR HABIS';
-        log('Bahan bakar habis. KMP Cakrawala terdampar di antariksa.');
+        state.outcomeReason = 'FUEL EMPTY';
+        log('Fuel empty. KMP Cakrawala stranded in space.');
         return events | EVENT_LOSE;
       }
       if (state.fuel <= 25 && !state.lowFuelWarned) {
         state.lowFuelWarned = true;
-        log('PERINGATAN: Bahan bakar 25%! Cari Kristal Helium atau docking!');
+        log('WARNING: Fuel at 25%! Find Helium Crystals or dock!');
         events |= EVENT_LOW_FUEL;
       }
       if (state.fuel > 30) state.lowFuelWarned = false;
@@ -331,7 +331,7 @@ export function createWorld(random) {
       if (dStar < STAR.flareRadius) {
         if (!state.flareWarned) {
           state.flareWarned = true;
-          log('PERINGATAN: Zona suar matahari! Lambung terbakar!');
+          log('WARNING: Solar flare zone! Hull burning!');
         }
         const before = state.hull;
         state.hull = Math.max(0, state.hull - STAR.flareDamage * dt * (upgrades.shield ? 0.5 : 1));
@@ -340,8 +340,8 @@ export function createWorld(random) {
         }
         if (state.hull <= 0) {
           state.outcome = 'lose';
-          state.outcomeReason = 'KAPAL HANCUR';
-          log('Lambung hancur oleh suar matahari.');
+          state.outcomeReason = 'SHIP DESTROYED';
+          log('Hull destroyed by the solar flare.');
           return events | EVENT_LOSE;
         }
       } else {
@@ -351,7 +351,7 @@ export function createWorld(random) {
       // Asteroid collisions.
       for (const a of asteroids) {
         if (dist(ship.x, ship.y, a.x, a.y) < SHIP.radius + a.radius) {
-          const ev = damageHull(ASTEROIDS.damage, 'Asteroid menabrak lambung!');
+          const ev = damageHull(ASTEROIDS.damage, 'Asteroid hits the hull!');
           events |= ev;
           // Shove the ship clear so one rock cannot hit twice in a row.
           const push = Math.atan2(ship.y - a.y, ship.x - a.x);
@@ -372,7 +372,7 @@ export function createWorld(random) {
           state.fuel = Math.min(state.maxFuel, state.fuel + HELIUM.fuel);
           state.kristal += HELIUM.kristal;
           spawnParticles(h.x, h.y, 14, '#4fd0e8', 100, 0.7);
-          log('Kristal Helium diambil! +' + HELIUM.fuel + ' bahan bakar, +' + HELIUM.kristal + ' Kristal.');
+          log('Helium Crystal collected! +' + HELIUM.fuel + ' fuel, +' + HELIUM.kristal + ' Crystals.');
           events |= EVENT_PICKUP;
         }
       }
@@ -381,7 +381,7 @@ export function createWorld(random) {
       for (const s of sites) {
         if (!s.revealed && !s.discovered && dist(ship.x, ship.y, s.x, s.y) <= SCAN.revealRadius) {
           s.revealed = true;
-          log('Sesuatu terlihat di Kabut Nilam: ' + s.name + '!');
+          log('Something spotted in the Nilam Mist: ' + s.name + '!');
           events |= EVENT_REVEAL;
         }
       }
@@ -422,7 +422,7 @@ export function createWorld(random) {
       } else if (dist(ship.x, ship.y, target.x, target.y) > scanRange() + target.radius + 60) {
         state.scanningId = null;
         state.scanProgress = 0;
-        log('Pindaian ' + target.name + ' terputus — terlalu jauh.');
+        log('Scan of ' + target.name + ' interrupted — too far away.');
       } else {
         state.scanProgress += dt;
         if (state.scanProgress >= SCAN.duration) {
