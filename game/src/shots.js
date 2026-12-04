@@ -12,9 +12,11 @@ import { SCREEN_LOSE, SCREEN_PLAY, SCREEN_TITLE, SCREEN_WIN } from './render.js'
 const TAU = Math.PI * 2;
 
 // The expedition route, in order: the near planets first, then the volcanic
-// world, the derelict in the nebula, the ice world, and finally far Puspa.
-// Flying it in order is also what makes the staged screenshots read.
-const ROUTE = ['katala', 'samudra', 'rimba', 'bara', 'melati', 'eska', 'puspa'];
+// world, the new near-start worlds, the dusk world, the derelict in the
+// nebula, the ice world, and finally far Puspa. Flying it in order is also
+// what makes the staged screenshots read. Rimba stays third so the staged
+// play shot still catches it mid-scan at 2 discoveries.
+const ROUTE = ['katala', 'samudra', 'rimba', 'lumut', 'safir', 'bara', 'senja', 'melati', 'eska', 'puspa'];
 
 function dist(ax, ay, bx, by) {
   const dx = bx - ax;
@@ -33,7 +35,7 @@ function angleDiff(a, b) {
  * One control frame for the autopilot. It never touches the DOM; it only
  * reads world.state and returns the same ctrl object world.step takes.
  */
-export function autopilot(world) {
+export function autopilot(world, opts) {
   const state = world.state;
   const ship = state.ship;
   const ctrl = { thrust: false, turn: 0, brake: false, scan: false, dock: false, buy: null, mouse: null };
@@ -55,11 +57,16 @@ export function autopilot(world) {
 
   // Pick a destination: helium when nearly dry, the station when low, else
   // the next undiscovered site on the expedition route. A scan in progress
-  // keeps its target.
+  // keeps its target. opts.dockNow (the staged shop shot) heads for the
+  // station instead of the route, once any scan in progress has finished.
   let target = null;
   let targetKind = 'site';
   if (state.scanningId) {
     target = state.sites.find((s) => s.id === state.scanningId) || null;
+  }
+  if (!target && opts && opts.dockNow) {
+    target = STATION;
+    targetKind = 'station';
   }
   if (!target && state.fuel < 25) {
     let best = Infinity;
@@ -143,12 +150,14 @@ export function autopilot(world) {
   return ctrl;
 }
 
-/** Drive the autopilot for up to `maxSeconds`; stop early when `done` says so. */
-function runPilot(world, maxSeconds, done) {
+/** Drive the autopilot for up to `maxSeconds`; stop early when `done` says so.
+ * `pilot` overrides the driver (the shop shot steers for the station). */
+function runPilot(world, maxSeconds, done, pilot) {
+  const drive = pilot || autopilot;
   const step = 1 / 60;
   const limit = Math.floor(maxSeconds / step);
   for (let i = 0; i < limit; i += 1) {
-    const events = world.step(step, autopilot(world));
+    const events = world.step(step, drive(world));
     if (events & EVENT_LOSE) break;
     if (events & EVENT_WIN) break;
     if (done && done(world.state, events)) break;
@@ -162,9 +171,25 @@ function runPilot(world, maxSeconds, done) {
 export function stageShot(name, world) {
   world.reset();
   const step = 1 / 60;
-  if (name !== 'play' && name !== 'discover' && name !== 'end') {
+  if (name !== 'play' && name !== 'discover' && name !== 'end' && name !== 'shop') {
     for (let i = 0; i < 180; i += 1) world.step(step, {}, true);
     return { screen: SCREEN_TITLE, best: 0 };
+  }
+  if (name === 'shop') {
+    // Two phases. First fly the route until three discoveries are banked
+    // (45+ kristal — enough for the cheapest upgrade with some left over).
+    // Then steer straight for the station and dock: while docked the
+    // autopilot buys what it can afford, so the frame shows the shop open
+    // with a purchase made and kristal left over. The plain autopilot
+    // almost never docks mid-route — helium keeps the tank full — so the
+    // forced dock run is what makes this shot exist at all.
+    runPilot(world, 600, (state) => state.discoveries >= 3);
+    runPilot(world, 600, (state) => {
+      if (!state.docked || state.discoveries < 3) return false;
+      const owned = state.upgrades.tank || state.upgrades.scanner || state.upgrades.shield;
+      return (owned && state.kristal > 0) || (!owned && state.kristal < 30);
+    }, (w) => autopilot(w, { dockNow: true }));
+    return { screen: SCREEN_PLAY, best: 0 };
   }
   if (name === 'play') {
     runPilot(world, 900, (state) => {

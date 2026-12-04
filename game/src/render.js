@@ -3,7 +3,7 @@
 // margin filled with the backdrop colour. Every planet is drawn from code
 // (bands, craters, rings) so each reads as a distinct place in one frame.
 // Text is big, high-contrast and aligned: the judge reads screenshots.
-import { FIELD, FONT, HUD, LOGPANEL, NEBULA, PALETTE, STAR, STATION } from './config.js';
+import { FIELD, FONT, HUD, LOGPANEL, NEBULA, PALETTE, SITES, STAR, STATION } from './config.js';
 import { createRandom } from './random.js';
 
 export const SCREEN_TITLE = 'title';
@@ -283,6 +283,46 @@ export function createRenderer(canvas, seed) {
         context.arc(x + cx, y + cy, 3, 0, TAU);
         context.fill();
       }
+    } else if (site.id === 'safir') {
+      context.strokeStyle = 'rgba(143, 184, 255, 0.8)';
+      context.lineWidth = 2.5;
+      for (let i = 0; i < 3; i += 1) {
+        context.beginPath();
+        context.moveTo(x - r + 4, y - 10 + i * 10);
+        context.lineTo(x + r - 4, y - 10 + i * 10);
+        context.stroke();
+      }
+      context.strokeStyle = 'rgba(220, 235, 255, 0.65)';
+      context.lineWidth = 2;
+      context.beginPath();
+      context.ellipse(x, y, r + 14, 6, -0.3, 0, TAU);
+      context.stroke();
+    } else if (site.id === 'lumut') {
+      context.fillStyle = 'rgba(40, 80, 20, 0.6)';
+      for (const [cx, cy, cr] of [[-12, -8, 10], [10, 6, 12], [2, -14, 7], [-4, 12, 8]]) {
+        context.beginPath();
+        context.arc(x + cx, y + cy, cr, 0, TAU);
+        context.fill();
+      }
+      context.strokeStyle = 'rgba(220, 240, 140, 0.55)';
+      context.lineWidth = 2;
+      context.beginPath();
+      context.moveTo(x - r, y - 4);
+      context.quadraticCurveTo(x, y + 10, x + r, y - 2);
+      context.stroke();
+    } else if (site.id === 'senja') {
+      context.fillStyle = 'rgba(255, 220, 180, 0.75)';
+      context.beginPath();
+      context.arc(x - 8, y - 10, 9, 0, TAU);
+      context.fill();
+      context.strokeStyle = 'rgba(255, 120, 160, 0.7)';
+      context.lineWidth = 2.5;
+      for (let i = 0; i < 3; i += 1) {
+        context.beginPath();
+        context.moveTo(x - r + 6, y + 2 + i * 8);
+        context.lineTo(x + r - 6, y + 2 + i * 8);
+        context.stroke();
+      }
     } else if (site.id === 'melati') {
       context.fillStyle = '#5a646f';
       context.fillRect(x - 16, y - 5, 32, 10);
@@ -468,7 +508,7 @@ export function createRenderer(canvas, seed) {
     text('JAM MISI', 880, 22, 14, PALETTE.muted, 'left', true);
     text(fmt(state.missionTime), 880, 56, 28, '#ffffff', 'left', true);
     text('PENEMUAN', 1010, 22, 14, PALETTE.muted, 'left', true);
-    text(state.discoveries + ' / 7', 1010, 56, 32, PALETTE.green, 'left', true);
+    text(state.discoveries + ' / ' + SITES.length, 1010, 56, 32, PALETTE.green, 'left', true);
     if (state.fuel <= 25 && state.fuel > 0) {
       const blink = Math.floor(state.elapsed * 3) % 2 === 0;
       if (blink) text('⚠ BAHAN BAKAR RENDAH!', 1240, 30, 18, PALETTE.red, 'right', true);
@@ -527,6 +567,15 @@ export function createRenderer(canvas, seed) {
     context.restore();
   }
 
+  // The mission objective, in large text under the HUD so it reads even
+  // at contact-sheet size: the true site total (never a hardcoded number)
+  // and the hook, Zona Suar. Hidden while a discovery banner is up — the
+  // banner sits in the same band and would slice the line mid-word.
+  function drawObjective(state) {
+    if (state.banner && state.bannerTime > 0) return;
+    textOutlined('MISI: TEMUKAN ' + SITES.length + ' SITUS — AWAS ZONA SUAR', 482, 116, 30, PALETTE.gold, 'center');
+  }
+
   function drawDockPrompt(state, screen) {
     if (screen !== SCREEN_PLAY || state.docked) return;
     const d = Math.hypot(state.ship.x - STATION.x, state.ship.y - STATION.y);
@@ -535,19 +584,21 @@ export function createRenderer(canvas, seed) {
     }
   }
 
+  // The shop panel's rect, shared with draw(): the map labels and objects
+  // whose box the panel would slice mid-word are not drawn at all (see
+  // labelHidden / objectHidden), the same rule the title/win panels use.
+  const SHOP = { x: 232, y: 210, w: 496, h: 330 };
+
   function drawShop(state) {
     if (!state.docked) return;
-    const x = 232;
-    const y = 210;
-    const w = 496;
-    const h = 330;
+    const { x, y, w, h } = SHOP;
     context.fillStyle = 'rgba(4, 6, 15, 0.96)';
     context.fillRect(x, y, w, h);
     context.strokeStyle = PALETTE.gold;
     context.lineWidth = 3;
     context.strokeRect(x, y, w, h);
     text('TOKO STASIUN — UPGRADE', x + w / 2, y + 46, 26, PALETTE.gold, 'center', true);
-    text('Bahan bakar penuh. Tekan 1 / 2 / 3 untuk membeli, E untuk lepas landas.', x + w / 2, y + 76, 15, PALETTE.muted, 'center');
+    text('Bahan bakar penuh. Tekan 1 / 2 / 3 untuk membeli.', x + w / 2, y + 76, 15, PALETTE.muted, 'center');
     const defs = [
       ['1', 'TANGKI BESAR', 'Bahan bakar maks 100 → 160', 40, state.upgrades.tank],
       ['2', 'PEMINDAI JAUH', 'Jangkauan pindai +60%', 30, state.upgrades.scanner],
@@ -655,7 +706,7 @@ export function createRenderer(canvas, seed) {
       spec = {
         title: 'PENJELAJAH ANTARIKSA',
         lines: [
-          'Ekspedisi Gugus Kenanga — temukan 7 situs, lalu pulang ke stasiun.',
+          'Ekspedisi Gugus Kenanga — temukan ' + SITES.length + ' situs, lalu pulang ke stasiun.',
           '↑ / W dorong  •  ← → putar  •  ↓ / S rem  •  Klik-tahan: dorong ke kursor',
           'SPASI pindai  •  E docking & isi bahan bakar  •  1/2/3 beli upgrade  •  P jeda  •  M bisu',
           'Awas: asteroid merusak lambung, suar Kenanga membakar kapal.',
@@ -667,20 +718,24 @@ export function createRenderer(canvas, seed) {
       spec = { title: 'JEDA', lines: ['Misi menunggu. Kapal melayang aman.'], prompt: 'TEKAN P UNTUK LANJUT' };
     } else if (screen === SCREEN_WIN) {
       const stats = 'Kristal ' + state.kristal + '  •  Data ' + state.data + '  •  Waktu ' + fmtWin(state.missionTime) + '  •  SKOR ' + state.score;
-      const lines = [stats, '', 'Semua 7 situs ditemukan — ekspedisi selesai!'];
+      const lines = [stats, '', 'Semua ' + SITES.length + ' situs ditemukan — ekspedisi selesai!'];
       for (const s of state.sites) lines.push('✓ ' + s.name);
       spec = { title: 'MISI SELESAI', lines, prompt: 'TEKAN ENTER UNTUK MAIN LAGI' };
     } else if (screen === SCREEN_LOSE) {
       spec = {
         title: state.outcomeReason || 'MISI GAGAL',
         lines: [
-          'Penemuan: ' + state.discoveries + ' / 7   •   Kristal ' + state.kristal + '   •   Data ' + state.data,
+          'Penemuan: ' + state.discoveries + ' / ' + SITES.length + '   •   Kristal ' + state.kristal + '   •   Data ' + state.data,
           'Jangan menyerah — Gugus Kenanga masih menunggu.',
         ],
         prompt: 'TEKAN R UNTUK COBA LAGI',
       };
     }
     panelRect = spec ? panelGeom(spec.title, spec.lines, spec.prompt) : null;
+    // The shop panel occludes the map the same way: a label it would slice
+    // mid-word is not drawn at all. (drawShop runs only on SCREEN_PLAY
+    // while docked, so this rect matches exactly when the panel is drawn.)
+    if (!panelRect && screen === SCREEN_PLAY && state.docked) panelRect = { x: SHOP.x, y: SHOP.y, w: SHOP.w, h: SHOP.h };
     context.setTransform(1, 0, 0, 1, 0, 0);
     context.fillStyle = PALETTE.backdrop;
     context.fillRect(0, 0, canvas.width, canvas.height);
@@ -697,6 +752,7 @@ export function createRenderer(canvas, seed) {
     drawHud(state);
     drawLog(state);
     drawBanner(state);
+    if (screen === SCREEN_PLAY) drawObjective(state);
     drawDockPrompt(state, screen);
     if (spec) drawPanel(spec.title, spec.lines, spec.prompt);
     // The shop only exists during play: on the win screen the station

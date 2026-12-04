@@ -6,7 +6,7 @@
 
 Referral: [ydyxtegc](https://make.fun/r/ydyxtegc)
 
-**PENJELAJAH ANTARIKSA: Ekspedisi Gugus Kenanga** adalah game eksplorasi antariksa 2D top-down untuk bounty [Make the best space exploration game](https://make.fun/bounty/best-space-exploration-game-20261204-1200). Terbanglah dengan kapal KMP Cakrawala mengelilingi bintang Kenanga, pindai 6 planet dan 1 kapal karam, kelola bahan bakar dan lambung, hindari asteroid dan suar matahari, beli upgrade di Stasiun Kenanga, lalu pulang dengan 7 penemuan untuk menyelesaikan misi.
+**PENJELAJAH ANTARIKSA: Ekspedisi Gugus Kenanga** adalah game eksplorasi antariksa 2D top-down untuk bounty [Make the best space exploration game](https://make.fun/bounty/best-space-exploration-game-20261204-1200). Terbanglah dengan kapal KMP Cakrawala mengelilingi bintang Kenanga, pindai 9 planet dan 1 kapal karam, kelola bahan bakar dan lambung, hindari asteroid dan Zona Suar bintang Kenanga, beli upgrade di Stasiun Kenanga, lalu pulang dengan 10 penemuan untuk menyelesaikan misi.
 
 ## Cara bermain
 
@@ -29,14 +29,17 @@ node serve.ts
 | M | Bisu |
 | Enter / R | Mulai / coba lagi |
 
-Menang: temukan semua 7 situs **dan** kembali docking di Stasiun Kenanga. Kalah: bahan bakar habis (terdampar) atau lambung hancur.
+Menang: temukan semua 10 situs **dan** kembali docking di Stasiun Kenanga. Kalah: bahan bakar habis (terdampar) atau lambung hancur.
 
 ## Planet & situs
 
 - **Samudra** — planet samudra biru, dekat stasiun.
 - **Katala** — gurun tandus berbadai pasir.
 - **Rimba** — planet hutan hijau.
-- **Bara** — planet vulkanik di dekat zona suar bintang Kenanga.
+- **Safir** — planet biru tua bercincin tipis, di sudut barat laut sistem.
+- **Lumut** — planet rawa hijau kekuningan, dekat stasiun.
+- **Senja** — planet merah muda yang langitnya selalu seperti matahari terbenam, di selatan sistem.
+- **Bara** — planet vulkanik di dekat Zona Suar bintang Kenanga.
 - **Eska** — planet es pucat, tersembunyi di Kabut Nilam.
 - **Puspa** — planet taman terjauh, paling kaya kristal.
 - **Kapal Karam SS Melati** — bangkai kapal dengan log terakhirnya, tersembunyi di Kabut Nilam.

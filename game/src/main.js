@@ -8,7 +8,7 @@
 // a plain headless --screenshot captures it, and sets window.__shotReady.
 // Any uncaught error is written into document.title and #status as "ERR: ..."
 // so a console-error check can see it.
-import { BEST_KEY, STEP } from './config.js';
+import { BEST_KEY, SITES, STEP } from './config.js';
 import { createRandom } from './random.js';
 import { EVENT_DISCOVER, EVENT_HIT, EVENT_LOSE, EVENT_PICKUP, EVENT_WIN, createWorld } from './world.js';
 import {
@@ -80,7 +80,7 @@ function runGame() {
     accumulator = 0;
     screen = SCREEN_PLAY;
     audio.unlock();
-    announce('Bermain. Temukan 7 situs di Gugus Kenanga.');
+    announce('Bermain. Temukan ' + SITES.length + ' situs di Gugus Kenanga.');
   }
 
   function endGame(win) {

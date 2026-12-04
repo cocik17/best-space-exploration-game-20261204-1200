@@ -37,6 +37,9 @@ export const SITES = [
   { id: 'eska', kind: 'planet', name: 'PLANET ESKA', x: 830, y: 170, radius: 32, color: '#cfe8f5', color2: '#ffffff', desc: 'Eska membeku — gletser biru pucat di ujung sistem.', hidden: true },
   { id: 'puspa', kind: 'planet', name: 'PLANET PUSPA', x: 870, y: 710, radius: 38, color: '#8a5fd0', color2: '#4fd0c0', desc: 'Puspa, taman terjauh — kaya kristal, paling jauh dari rumah.', hidden: true },
   { id: 'melati', kind: 'derelict', name: 'KAPAL KARAM SS MELATI', x: 855, y: 430, radius: 18, color: '#9aa5b1', color2: '#d7dee6', desc: 'Bangkai SS Melati — log terakhirnya masih tersimpan di reruntuhan.', hidden: true },
+  { id: 'safir', kind: 'planet', name: 'PLANET SAFIR', x: 140, y: 150, radius: 32, color: '#3b5bdb', color2: '#8fb8ff', desc: 'Safir biru tua — sabuk cincin tipis berkilau di kutubnya.', hidden: false },
+  { id: 'lumut', kind: 'planet', name: 'PLANET LUMUT', x: 180, y: 480, radius: 30, color: '#7a9e2e', color2: '#c8e07a', desc: 'Lumut rawa — rawa hijau kekuningan menutupi dataran rendahnya.', hidden: false },
+  { id: 'senja', kind: 'planet', name: 'PLANET SENJA', x: 420, y: 820, radius: 30, color: '#d04a6e', color2: '#f2a0b8', desc: 'Senja merah muda — langitnya selalu seperti matahari terbenam.', hidden: false },
 ];
 
 export const NEBULA = { x: 845, y: 300, radius: 210 };
@@ -47,6 +50,7 @@ export const ASTEROIDS = { count: 14, centerX: 640, centerY: 400, ringRadius: 95
 export const HELIUM_SPOTS = [
   [560, 330], [700, 330], [580, 470], [720, 470],
   [480, 300], [760, 600], [300, 450], [900, 560],
+  [150, 320], [330, 800],
 ];
 
 export const UPGRADES = [

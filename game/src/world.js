@@ -1,5 +1,5 @@
 // The game's rules and state, with no drawing and no browser in it: the ship,
-// its inertia/thrust physics, the seven discovery sites, scanning, fuel,
+// its inertia/thrust physics, the discovery sites, scanning, fuel,
 // hull, hazards, the station shop and win/lose. step() advances one fixed
 // step and returns what happened as bit flags, so the caller can react
 // without the world knowing about screens or sound. Nothing here uses
@@ -216,7 +216,7 @@ export function createWorld(random) {
     state.log = [];
     state.lowFuelWarned = false; state.flareWarned = false;
     state.stepCount = 0;
-    log('Misi dimulai. Jelajahi Gugus Kenanga, temukan 7 situs.');
+    log('Misi dimulai. Jelajahi Gugus Kenanga, temukan ' + SITES.length + ' situs.');
     log('Stasiun Kenanga adalah rumah — docking (E) untuk isi bahan bakar.');
   }
 

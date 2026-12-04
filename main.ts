@@ -6,6 +6,14 @@
 // /output/dossier.json, the summary the judge reads, with the vendored
 // make.fun library.
 //
+// The revised shot set (December 2026) leads with live gameplay instead of
+// the title screen: 1-jelajah.jpg (?shot=play) is the cover, then 2-toko.jpg
+// (?shot=shop, the station shop open with an upgrade bought), 3-penemuan.jpg
+// (?shot=discover) and 4-misi.jpg (?shot=end, the win screen). The game
+// itself grew to 10 discovery sites (9 planets + the derelict SS Melati)
+// and 3 station upgrades; every count the game shows derives from those
+// lists, so the screenshots and the dossier always agree on the numbers.
+//
 // Serve it locally with `node serve.ts`, then open http://localhost:8080.
 // Outside the grader's container, MAKEFUN_OUTPUT_DIR stands in for /output:
 //   mkdir -p out && MAKEFUN_OUTPUT_DIR=out node main.ts
@@ -28,7 +36,9 @@ if (existsSync(join(here, 'screenshots'))) cpSync(join(here, 'screenshots'), joi
 // The scorer's own caps (reference/gate.json): only text_max_bytes shapes the
 // bytes; the others refuse an entry the scorer would refuse (more than 4
 // screenshots or one over 256 KiB; more than 993 files in game/ or 48 MiB of
-// game files, in all, or a path under game/ over 1000 bytes).
+// game files, in all, or a path under game/ over 1000 bytes). The revised
+// set is exactly 4 screenshots — gameplay cover, shop, discovery, win —
+// each a 1280x900 JPEG under the 256 KiB cap, the first by name the cover.
 const caps: DossierCaps = {
   text_max_bytes: 163840,
   screenshots: { max: 4, max_bytes: 262144 },
