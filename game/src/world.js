@@ -1,12 +1,20 @@
 // The game's rules and state, with no drawing and no browser in it: the ship,
 // its inertia/thrust physics, the discovery sites, scanning, fuel,
-// hull, hazards, the station shop and win/lose. step() advances one fixed
-// step and returns what happened as bit flags, so the caller can react
-// without the world knowing about screens or sound. Nothing here uses
-// Math.random or Date.now: all chance comes from the seeded RNG passed in.
+// hull, hazards, the station shop, warping between the three star systems
+// and win/lose. step() advances one fixed step and returns what happened
+// as bit flags, so the caller can react without the world knowing about
+// screens or sound. Nothing here uses Math.random or Date.now: all chance
+// comes from the seeded RNG passed in.
+//
+// Three systems, one geometry: every system shares the star, station,
+// nebula, belt and site positions from config.js, so the same flight rules
+// play in each. Each system has its own asteroid belt and helium spots,
+// generated once at creation from the seeded RNG; warping swaps which
+// field the ship flies in. The flat SITES list holds all 30 sites; only
+// the current system's sites can be revealed or scanned.
 import {
   ASTEROIDS, FIELD, HELIUM, HELIUM_SPOTS, NEBULA, REWARD, SCAN,
-  SHIP, SITES, STAR, STATION, UPGRADES,
+  SHIP, SITES, STAR, STATION, SYSTEMS, UPGRADES, WARP,
 } from './config.js';
 
 export const EVENT_DISCOVER = 1;
@@ -18,6 +26,7 @@ export const EVENT_LOSE = 32;
 export const EVENT_SCAN = 64;
 export const EVENT_REVEAL = 128;
 export const EVENT_DOCK = 256;
+export const EVENT_WARP = 512;
 
 const TAU = Math.PI * 2;
 
@@ -46,40 +55,53 @@ export function createWorld(random) {
     x: SHIP.startX, y: SHIP.startY, vx: 0, vy: 0, angle: SHIP.startAngle,
     thrusting: false, invulnerable: 0,
   };
-  const asteroids = [];
-  for (let i = 0; i < ASTEROIDS.count; i += 1) {
-    const a = (i / ASTEROIDS.count) * TAU + random() * 0.3;
-    const r = ASTEROIDS.ringRadius + (random() - 0.5) * 70;
-    asteroids.push({
-      x: ASTEROIDS.centerX + Math.cos(a) * r,
-      y: ASTEROIDS.centerY + Math.sin(a) * r * 0.78,
-      vx: 0, vy: 0,
-      radius: 9 + random() * 9,
-      spin: random() * TAU,
-      spinSpeed: (random() - 0.5) * 1.2,
-      // Rocks orbit the belt centre, so the belt stays a belt instead of
-      // scattering across the whole system as the mission goes on.
-      orbitAngle: a,
-      orbitRadius: r,
-      orbitSpeed: (0.05 + random() * 0.08) * (random() > 0.5 ? 1 : -1),
-    });
-  }
-  const helium = HELIUM_SPOTS.map((spot) => ({
-    x: spot[0], y: spot[1], active: true, phase: random() * TAU,
-  }));
+  // One asteroid belt + helium field per system, all generated up front
+  // from the seeded stream, so a warp only swaps the active field and the
+  // same seed always rebuilds the same three systems.
+  const fields = SYSTEMS.map(() => {
+    const asteroids = [];
+    for (let i = 0; i < ASTEROIDS.count; i += 1) {
+      const a = (i / ASTEROIDS.count) * TAU + random() * 0.3;
+      const r = ASTEROIDS.ringRadius + (random() - 0.5) * 70;
+      asteroids.push({
+        x: ASTEROIDS.centerX + Math.cos(a) * r,
+        y: ASTEROIDS.centerY + Math.sin(a) * r * 0.78,
+        vx: 0, vy: 0,
+        radius: 9 + random() * 9,
+        spin: random() * TAU,
+        spinSpeed: (random() - 0.5) * 1.2,
+        // Rocks orbit the belt centre, so the belt stays a belt instead of
+        // scattering across the whole system as the mission goes on.
+        orbitAngle: a,
+        orbitAngle0: a,
+        orbitRadius: r,
+        orbitSpeed: (0.05 + random() * 0.08) * (random() > 0.5 ? 1 : -1),
+        spin0: 0,
+      });
+      asteroids[asteroids.length - 1].spin0 = asteroids[asteroids.length - 1].spin;
+    }
+    const helium = HELIUM_SPOTS.map((spot) => ({
+      x: spot[0], y: spot[1], active: true, phase: random() * TAU,
+    }));
+    return { asteroids, helium };
+  });
   const particles = [];
   for (let i = 0; i < 140; i += 1) {
     particles.push({ active: false, x: 0, y: 0, vx: 0, vy: 0, life: 0, maxLife: 1, size: 2, color: '#ffffff' });
   }
   const sites = SITES.map((s) => ({
-    id: s.id, kind: s.kind, name: s.name, x: s.x, y: s.y, radius: s.radius,
+    id: s.id, system: s.system, kind: s.kind, style: s.style, name: s.name,
+    x: s.x, y: s.y, radius: s.radius,
     color: s.color, color2: s.color2, desc: s.desc, hidden: s.hidden,
     discovered: false, revealed: !s.hidden,
   }));
-  const upgrades = { tank: false, scanner: false, shield: false };
+  const upgrades = {};
+  for (const u of UPGRADES) upgrades[u.id] = false;
 
   const state = {
-    ship, asteroids, helium, particles, sites, upgrades,
+    ship, asteroids: fields[0].asteroids, helium: fields[0].helium,
+    particles, sites, upgrades,
+    systemIndex: 0, visited: [true, false, false],
     fuel: 100, maxFuel: 100, hull: 100, maxHull: 100,
     kristal: 0, data: 0, missionTime: 0, elapsed: 0,
     discoveries: 0, score: 0,
@@ -97,6 +119,10 @@ export function createWorld(random) {
 
   function scanRange() {
     return upgrades.scanner ? SCAN.rangeUpgraded : SCAN.range;
+  }
+
+  function warpCost() {
+    return upgrades.warp ? WARP.costUpgraded : WARP.cost;
   }
 
   function spawnParticles(x, y, count, color, speed, life) {
@@ -175,8 +201,11 @@ export function createWorld(random) {
     state.shopOpen = true;
     state.fuel = state.maxFuel;
     ship.vx = 0; ship.vy = 0;
-    log('Docked at Kenanga Station. Fuel full.');
-    if (state.discoveries === SITES.length) {
+    const stationName = SYSTEMS[state.systemIndex].stationName;
+    log('Docked at ' + stationName + '. Fuel full.');
+    // Home is Kenanga Station only: docking elsewhere with every site
+    // found does not win — the expedition ends where it started.
+    if (state.discoveries === SITES.length && state.systemIndex === 0) {
       state.outcome = 'win';
       state.outcomeReason = 'MISSION COMPLETE';
       const timeBonus = Math.max(0, 900 - Math.floor(state.missionTime));
@@ -192,6 +221,36 @@ export function createWorld(random) {
     state.shopOpen = false;
   }
 
+  // Warp to the next system in order (Kenanga → Nilam → Kirana → Kenanga).
+  // Only while docked: the station's jump gate needs a moored ship. The
+  // ship arrives near the target system's station, undocked, shop closed.
+  function warp() {
+    if (!state.docked) return 0;
+    const cost = warpCost();
+    if (state.fuel < cost) {
+      log('Not enough fuel to warp (' + cost + ').');
+      return 0;
+    }
+    const next = (state.systemIndex + 1) % SYSTEMS.length;
+    state.fuel -= cost;
+    state.systemIndex = next;
+    state.visited[next] = true;
+    state.asteroids = fields[next].asteroids;
+    state.helium = fields[next].helium;
+    ship.x = STATION.x;
+    ship.y = STATION.y - 60;
+    ship.vx = 0; ship.vy = 0;
+    ship.angle = SHIP.startAngle;
+    state.docked = false;
+    state.shopOpen = false;
+    state.scanningId = null;
+    state.scanProgress = 0;
+    state.scanPulse = null;
+    spawnParticles(ship.x, ship.y, 26, '#4fd0e8', 120, 1);
+    log('Warped to ' + SYSTEMS[next].name + ' CLUSTER.');
+    return EVENT_WARP;
+  }
+
   function reset() {
     ship.x = SHIP.startX; ship.y = SHIP.startY;
     ship.vx = 0; ship.vy = 0; ship.angle = SHIP.startAngle;
@@ -200,9 +259,21 @@ export function createWorld(random) {
       s.discovered = false;
       s.revealed = !s.hidden;
     }
-    for (const h of helium) h.active = true;
+    for (const f of fields) {
+      for (const h of f.helium) h.active = true;
+      for (const a of f.asteroids) {
+        a.orbitAngle = a.orbitAngle0;
+        a.spin = a.spin0;
+        a.x = ASTEROIDS.centerX + Math.cos(a.orbitAngle) * a.orbitRadius;
+        a.y = ASTEROIDS.centerY + Math.sin(a.orbitAngle) * a.orbitRadius * 0.78;
+      }
+    }
     for (const p of particles) p.active = false;
-    upgrades.tank = false; upgrades.scanner = false; upgrades.shield = false;
+    for (const u of UPGRADES) upgrades[u.id] = false;
+    state.systemIndex = 0;
+    state.visited = [true, false, false];
+    state.asteroids = fields[0].asteroids;
+    state.helium = fields[0].helium;
     state.fuel = 100; state.maxFuel = 100;
     state.hull = 100; state.maxHull = 100;
     state.kristal = 0; state.data = 0;
@@ -216,16 +287,17 @@ export function createWorld(random) {
     state.log = [];
     state.lowFuelWarned = false; state.flareWarned = false;
     state.stepCount = 0;
-    log('Mission started. Explore the Kenanga Cluster, find ' + SITES.length + ' sites.');
+    log('Mission started. Explore 3 star systems, find ' + SITES.length + ' sites.');
     log('Kenanga Station is home — dock (E) to refuel.');
   }
 
   /**
-   * One fixed step. ctrl: { thrust, turn (-1/0/1), brake, scan, dock, buy,
-   * mouse: {x, y, down} in logical field coordinates or null }.
-   * When docked the ship does not move; E undocks, 1/2/3 buys upgrades.
-   * With `harmless` set (the title screen's backdrop) the world only drifts:
-   * the mission clock stays at 00:00 and nothing can hurt or score.
+   * One fixed step. ctrl: { thrust, turn (-1/0/1), brake, scan, dock, warp,
+   * buy, mouse: {x, y, down} in logical field coordinates or null }.
+   * When docked the ship does not move; E undocks, W warps to the next
+   * system, 1..6 buys upgrades. With `harmless` set (the title screen's
+   * backdrop) the world only drifts: the mission clock stays at 00:00 and
+   * nothing can hurt or score.
    */
   function step(dt, ctrl, harmless) {
     let events = 0;
@@ -235,6 +307,9 @@ export function createWorld(random) {
     if (state.bannerTime > 0) state.bannerTime = Math.max(0, state.bannerTime - dt);
     if (state.scanCooldown > 0) state.scanCooldown = Math.max(0, state.scanCooldown - dt);
     if (ship.invulnerable > 0) ship.invulnerable = Math.max(0, ship.invulnerable - dt);
+
+    // Warp to the next system (docked only).
+    if (ctrl.warp) events |= warp();
 
     // Dock / undock toggle.
     if (ctrl.dock) {
@@ -248,7 +323,7 @@ export function createWorld(random) {
     if (state.docked && ctrl.buy) buyUpgrade(ctrl.buy);
 
     // Asteroids orbit the belt centre on slow rings.
-    for (const a of asteroids) {
+    for (const a of state.asteroids) {
       a.orbitAngle += a.orbitSpeed * dt;
       a.x = ASTEROIDS.centerX + Math.cos(a.orbitAngle) * a.orbitRadius;
       a.y = ASTEROIDS.centerY + Math.sin(a.orbitAngle) * a.orbitRadius * 0.78;
@@ -300,9 +375,10 @@ export function createWorld(random) {
       ship.vx *= dragF;
       ship.vy *= dragF;
       const speed = Math.sqrt(ship.vx * ship.vx + ship.vy * ship.vy);
-      if (speed > SHIP.maxSpeed) {
-        ship.vx = (ship.vx / speed) * SHIP.maxSpeed;
-        ship.vy = (ship.vy / speed) * SHIP.maxSpeed;
+      const maxSpeed = SHIP.maxSpeed * (upgrades.turbo ? 1.4 : 1);
+      if (speed > maxSpeed) {
+        ship.vx = (ship.vx / speed) * maxSpeed;
+        ship.vy = (ship.vy / speed) * maxSpeed;
       }
       ship.x += ship.vx * dt;
       ship.y += ship.vy * dt;
@@ -349,7 +425,7 @@ export function createWorld(random) {
       }
 
       // Asteroid collisions.
-      for (const a of asteroids) {
+      for (const a of state.asteroids) {
         if (dist(ship.x, ship.y, a.x, a.y) < SHIP.radius + a.radius) {
           const ev = damageHull(ASTEROIDS.damage, 'Asteroid hits the hull!');
           events |= ev;
@@ -364,10 +440,11 @@ export function createWorld(random) {
         }
       }
 
-      // Helium pickups.
-      for (const h of helium) {
+      // Helium pickups (Magnet doubles the pickup radius).
+      const pickupRadius = SHIP.radius + (upgrades.magnet ? 32 : 16);
+      for (const h of state.helium) {
         if (!h.active) continue;
-        if (dist(ship.x, ship.y, h.x, h.y) < SHIP.radius + 16) {
+        if (dist(ship.x, ship.y, h.x, h.y) < pickupRadius) {
           h.active = false;
           state.fuel = Math.min(state.maxFuel, state.fuel + HELIUM.fuel);
           state.kristal += HELIUM.kristal;
@@ -378,10 +455,12 @@ export function createWorld(random) {
       }
 
       // Nebula reveal: hidden sites appear on the map when the ship is close.
+      // Only this system's sites can be revealed here.
       for (const s of sites) {
+        if (s.system !== state.systemIndex) continue;
         if (!s.revealed && !s.discovered && dist(ship.x, ship.y, s.x, s.y) <= SCAN.revealRadius) {
           s.revealed = true;
-          log('Something spotted in the Nilam Mist: ' + s.name + '!');
+          log('Something spotted in the ' + SYSTEMS[state.systemIndex].nebulaName + ': ' + s.name + '!');
           events |= EVENT_REVEAL;
         }
       }
@@ -393,6 +472,7 @@ export function createWorld(random) {
         let target = null;
         let best = Infinity;
         for (const s of sites) {
+          if (s.system !== state.systemIndex) continue;
           if (s.discovered) continue;
           // The autopilot may name the site it is steering for; a human
           // scan takes the nearest undiscovered site in range.
@@ -442,7 +522,7 @@ export function createWorld(random) {
 
   reset();
   return {
-    state, reset, step, scanRange, buyUpgrade, dock, undock, fmtTime,
+    state, reset, step, scanRange, warpCost, buyUpgrade, dock, undock, warp, fmtTime,
     score() {
       const timeBonus = Math.max(0, 900 - Math.floor(state.missionTime));
       return state.kristal + state.data * 10 + timeBonus;

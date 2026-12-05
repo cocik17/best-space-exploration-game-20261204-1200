@@ -6,18 +6,21 @@
 // /output/dossier.json, the summary the judge reads, with the vendored
 // make.fun library. This is the English UI variant: every user-facing
 // string in the game is English ("SPACE EXPLORER", "MISSION COMPLETE",
-// "KENANGA STATION — UPGRADES", "MISSION: FIND 10 SITES — BEWARE THE
+// "KENANGA STATION — UPGRADES", "MISSION: FIND 30 SITES — BEWARE THE
 // FLARE ZONE"), while the mechanics are unchanged from the Indonesian
-// original — 10 discovery sites, 3 station upgrades, the same routes,
+// original — 30 discovery sites across 3 star systems (Kenanga, Nilam,
+// Kirana), 6 station upgrades, warp between systems, the same routes,
 // hazards, fuel and hull.
 //
 // The revised shot set (December 2026) leads with live gameplay instead of
 // the title screen: 1-jelajah.jpg (?shot=play) is the cover, then 2-toko.jpg
 // (?shot=shop, the station shop open with an upgrade bought), 3-penemuan.jpg
-// (?shot=discover) and 4-misi.jpg (?shot=end, the win screen). The game
-// itself grew to 10 discovery sites (9 planets + the derelict SS Melati)
-// and 3 station upgrades; every count the game shows derives from those
-// lists, so the screenshots and the dossier always agree on the numbers.
+// (?shot=discover, a discovery in the Nilam system — the second of three —
+// so the frame proves the multi-system depth) and 4-misi.jpg (?shot=end,
+// the win screen with its star map). The game itself grew to 30 discovery
+// sites (9 planets + 1 derelict in each of 3 star systems) and 6 station
+// upgrades; every count the game shows derives from those lists, so the
+// screenshots and the dossier always agree on the numbers.
 //
 // Serve it locally with `node serve.ts`, then open http://localhost:8080.
 // Outside the grader's container, MAKEFUN_OUTPUT_DIR stands in for /output:

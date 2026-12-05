@@ -3,7 +3,10 @@
 // margin filled with the backdrop colour. Every planet is drawn from code
 // (bands, craters, rings) so each reads as a distinct place in one frame.
 // Text is big, high-contrast and aligned: the judge reads screenshots.
-import { FIELD, FONT, HUD, LOGPANEL, NEBULA, PALETTE, SITES, STAR, STATION } from './config.js';
+// The star, station and nebula take their names and colours from the
+// current system (SYSTEMS[state.systemIndex]); the geometry is shared, so
+// the same drawing code serves all three systems.
+import { FIELD, FONT, HUD, LOGPANEL, NEBULA, PALETTE, SITES, STAR, STATION, SYSTEMS, UPGRADES } from './config.js';
 import { createRandom } from './random.js';
 
 export const SCREEN_TITLE = 'title';
@@ -36,7 +39,7 @@ export function createRenderer(canvas, seed) {
     const d = rng() * NEBULA.radius * 0.8;
     nebulaPuffs.push({
       x: NEBULA.x + Math.cos(a) * d, y: NEBULA.y + Math.sin(a) * d,
-      r: 34 + rng() * 52, hue: rng() > 0.5 ? '120, 80, 220' : '60, 140, 220',
+      r: 34 + rng() * 52, hue: rng() > 0.5 ? 0 : 1,
     });
   }
 
@@ -54,7 +57,7 @@ export function createRenderer(canvas, seed) {
     view.scale = Math.min(width / FIELD.width, height / FIELD.height);
     view.x = (width - FIELD.width * view.scale) / 2;
     view.y = (height - FIELD.height * view.scale) / 2;
-    if (lastPaint) draw(lastPaint.state, lastPaint.screen, lastPaint.best);
+    if (lastPaint) draw(lastPaint.state, lastPaint.screen, lastPaint.best, lastPaint.mapOpen);
   }
 
   const fonts = new Map();
@@ -98,6 +101,7 @@ export function createRenderer(canvas, seed) {
   }
 
   function drawBackground(elapsed) {
+    const sys = SYSTEMS[stateRef.systemIndex];
     const grad = context.createLinearGradient(0, 0, 0, FIELD.height);
     grad.addColorStop(0, '#05081a');
     grad.addColorStop(0.55, '#070b1d');
@@ -113,21 +117,23 @@ export function createRenderer(canvas, seed) {
       context.fill();
     }
     context.globalAlpha = 1;
-    // Kabut Nilam nebula: soft clouds that hide what sits inside them.
+    // The nebula: soft clouds that hide what sits inside them. Its hue
+    // and name come from the current system.
     for (const p of nebulaPuffs) {
       const g = context.createRadialGradient(p.x, p.y, 0, p.x, p.y, p.r);
-      g.addColorStop(0, 'rgba(' + p.hue + ', 0.20)');
-      g.addColorStop(1, 'rgba(' + p.hue + ', 0)');
+      g.addColorStop(0, 'rgba(' + sys.nebulaHues[p.hue] + ', 0.20)');
+      g.addColorStop(1, 'rgba(' + sys.nebulaHues[p.hue] + ', 0)');
       context.fillStyle = g;
       context.beginPath();
       context.arc(p.x, p.y, p.r, 0, TAU);
       context.fill();
     }
-    if (!labelHidden(NEBULA.x, NEBULA.y + NEBULA.radius + 18, 15, 'NILAM MIST', true)) text('NILAM MIST', NEBULA.x, NEBULA.y + NEBULA.radius + 18, 15, 'rgba(170, 150, 255, 0.75)', 'center', true);
+    if (!labelHidden(NEBULA.x, NEBULA.y + NEBULA.radius + 18, 15, sys.nebulaName, true)) text(sys.nebulaName, NEBULA.x, NEBULA.y + NEBULA.radius + 18, 15, 'rgba(170, 150, 255, 0.75)', 'center', true);
   }
 
   function drawStar(elapsed) {
     if (objectHidden(STAR.x, STAR.y)) return;
+    const sys = SYSTEMS[stateRef.systemIndex];
     // Solar-flare danger zone, dashed so it reads as a warning.
     context.save();
     context.setLineDash([10, 8]);
@@ -139,26 +145,27 @@ export function createRenderer(canvas, seed) {
     context.restore();
     if (!labelHidden(STAR.x, STAR.y - STAR.flareRadius - 8, 14, 'FLARE ZONE', true)) text('FLARE ZONE', STAR.x, STAR.y - STAR.flareRadius - 8, 14, 'rgba(255, 150, 80, 0.9)', 'center', true);
     const glow = context.createRadialGradient(STAR.x, STAR.y, 10, STAR.x, STAR.y, 130);
-    glow.addColorStop(0, 'rgba(255, 220, 120, 0.95)');
-    glow.addColorStop(0.35, 'rgba(255, 160, 60, 0.55)');
-    glow.addColorStop(1, 'rgba(255, 120, 40, 0)');
+    glow.addColorStop(0, sys.starGlow[0]);
+    glow.addColorStop(0.35, sys.starGlow[1]);
+    glow.addColorStop(1, sys.starGlow[2]);
     context.fillStyle = glow;
     context.beginPath();
     context.arc(STAR.x, STAR.y, 130, 0, TAU);
     context.fill();
     const body = context.createRadialGradient(STAR.x - 12, STAR.y - 12, 6, STAR.x, STAR.y, STAR.radius);
-    body.addColorStop(0, '#fff6c8');
-    body.addColorStop(0.6, '#ffc23c');
-    body.addColorStop(1, '#ff7a1e');
+    body.addColorStop(0, sys.starBody[0]);
+    body.addColorStop(0.6, sys.starBody[1]);
+    body.addColorStop(1, sys.starBody[2]);
     context.fillStyle = body;
     context.beginPath();
     context.arc(STAR.x, STAR.y, STAR.radius, 0, TAU);
     context.fill();
-    if (!labelHidden(STAR.x, STAR.y + STAR.radius + 22, 16, 'KENANGA', true)) textOutlined('KENANGA', STAR.x, STAR.y + STAR.radius + 22, 16, '#ffe9a8', 'center');
+    if (!labelHidden(STAR.x, STAR.y + STAR.radius + 22, 16, sys.starName, true)) textOutlined(sys.starName, STAR.x, STAR.y + STAR.radius + 22, 16, '#ffe9a8', 'center');
   }
 
   function drawStation(elapsed) {
     if (objectHidden(STATION.x, STATION.y)) return;
+    const sys = SYSTEMS[stateRef.systemIndex];
     const x = STATION.x;
     const y = STATION.y;
     context.save();
@@ -184,10 +191,13 @@ export function createRenderer(canvas, seed) {
     context.beginPath();
     context.arc(x, y, 4, 0, TAU);
     context.fill();
-    if (!labelHidden(x, y + STATION.radius + 22, 15, 'KENANGA STATION', true)) textOutlined('KENANGA STATION', x, y + STATION.radius + 22, 15, '#ffffff', 'center');
+    if (!labelHidden(x, y + STATION.radius + 22, 15, sys.stationName, true)) textOutlined(sys.stationName, x, y + STATION.radius + 22, 15, '#ffffff', 'center');
   }
 
   function drawPlanet(site, elapsed) {
+    // Only this system's worlds are drawn: the other systems' planets sit
+    // at the same coordinates and must never show through.
+    if (site.system !== stateRef.systemIndex) return;
     if (objectHidden(site.x, site.y)) return;
     if (!site.revealed && !site.discovered) return;
     const { x, y, radius: r } = site;
@@ -203,7 +213,7 @@ export function createRenderer(canvas, seed) {
     context.beginPath();
     context.arc(x, y, r, 0, TAU);
     context.clip();
-    if (site.id === 'samudra') {
+    if (site.style === 'ocean') {
       context.strokeStyle = 'rgba(255,255,255,0.5)';
       context.lineWidth = 3;
       for (let i = 0; i < 3; i += 1) {
@@ -215,7 +225,7 @@ export function createRenderer(canvas, seed) {
       context.beginPath();
       context.ellipse(x + 10, y + 12, 12, 6, 0.5, 0, TAU);
       context.fill();
-    } else if (site.id === 'katala') {
+    } else if (site.style === 'desert') {
       context.strokeStyle = 'rgba(90, 50, 10, 0.5)';
       context.lineWidth = 3;
       for (let i = 0; i < 3; i += 1) {
@@ -230,7 +240,7 @@ export function createRenderer(canvas, seed) {
         context.arc(x + cx, y + cy, cr, 0, TAU);
         context.fill();
       }
-    } else if (site.id === 'rimba') {
+    } else if (site.style === 'forest') {
       context.fillStyle = 'rgba(10, 70, 25, 0.6)';
       for (const [cx, cy, cr] of [[-12, -6, 11], [10, 8, 13], [4, -14, 8], [-4, 14, 7]]) {
         context.beginPath();
@@ -243,7 +253,7 @@ export function createRenderer(canvas, seed) {
       context.moveTo(x - r, y + 6);
       context.quadraticCurveTo(x, y - 8, x + r, y + 2);
       context.stroke();
-    } else if (site.id === 'bara') {
+    } else if (site.style === 'lava') {
       context.strokeStyle = '#ffdd55';
       context.lineWidth = 2.5;
       context.beginPath();
@@ -258,7 +268,7 @@ export function createRenderer(canvas, seed) {
       context.arc(x + 12, y - 12, 5, 0, TAU);
       context.arc(x - 14, y + 10, 4, 0, TAU);
       context.fill();
-    } else if (site.id === 'eska') {
+    } else if (site.style === 'ice') {
       context.fillStyle = 'rgba(255,255,255,0.85)';
       context.beginPath();
       context.ellipse(x, y - r + 7, r * 0.8, 8, 0, 0, TAU);
@@ -271,7 +281,7 @@ export function createRenderer(canvas, seed) {
         context.lineTo(x + r - 6, y - 4 + i * 9);
         context.stroke();
       }
-    } else if (site.id === 'puspa') {
+    } else if (site.style === 'ring') {
       context.strokeStyle = 'rgba(79, 208, 192, 0.8)';
       context.lineWidth = 2.5;
       context.beginPath();
@@ -283,7 +293,7 @@ export function createRenderer(canvas, seed) {
         context.arc(x + cx, y + cy, 3, 0, TAU);
         context.fill();
       }
-    } else if (site.id === 'safir') {
+    } else if (site.style === 'bands') {
       context.strokeStyle = 'rgba(143, 184, 255, 0.8)';
       context.lineWidth = 2.5;
       for (let i = 0; i < 3; i += 1) {
@@ -297,7 +307,7 @@ export function createRenderer(canvas, seed) {
       context.beginPath();
       context.ellipse(x, y, r + 14, 6, -0.3, 0, TAU);
       context.stroke();
-    } else if (site.id === 'lumut') {
+    } else if (site.style === 'marsh') {
       context.fillStyle = 'rgba(40, 80, 20, 0.6)';
       for (const [cx, cy, cr] of [[-12, -8, 10], [10, 6, 12], [2, -14, 7], [-4, 12, 8]]) {
         context.beginPath();
@@ -310,7 +320,7 @@ export function createRenderer(canvas, seed) {
       context.moveTo(x - r, y - 4);
       context.quadraticCurveTo(x, y + 10, x + r, y - 2);
       context.stroke();
-    } else if (site.id === 'senja') {
+    } else if (site.style === 'dusk') {
       context.fillStyle = 'rgba(255, 220, 180, 0.75)';
       context.beginPath();
       context.arc(x - 8, y - 10, 9, 0, TAU);
@@ -323,7 +333,7 @@ export function createRenderer(canvas, seed) {
         context.lineTo(x + r - 6, y + 2 + i * 8);
         context.stroke();
       }
-    } else if (site.id === 'melati') {
+    } else if (site.style === 'wreck') {
       context.fillStyle = '#5a646f';
       context.fillRect(x - 16, y - 5, 32, 10);
       context.fillStyle = '#8a97a5';
@@ -343,7 +353,7 @@ export function createRenderer(canvas, seed) {
     context.stroke();
     const label = site.discovered ? '✓ ' + site.name : site.name;
     if (!labelHidden(x, y + r + 22, 15, label, true)) textOutlined(label, x, y + r + 22, 15, site.discovered ? '#5ee88a' : '#ffffff', 'center');
-    if (site.id === 'melati' && !labelHidden(x, y + r + 40, 13, 'SHIPWRECK', true)) textOutlined('SHIPWRECK', x, y + r + 40, 13, '#d7dee6', 'center');
+    if (site.style === 'wreck' && !labelHidden(x, y + r + 40, 13, 'SHIPWRECK', true)) textOutlined('SHIPWRECK', x, y + r + 40, 13, '#d7dee6', 'center');
   }
 
   function drawAsteroids() {
@@ -498,7 +508,7 @@ export function createRenderer(canvas, seed) {
     context.fillStyle = '#2a3a6b';
     context.fillRect(0, HUD.height - 2, FIELD.width, 2);
     text('SPACE EXPLORER', 16, 28, 18, '#ffffff', 'left', true);
-    text('KENANGA CLUSTER', 16, 52, 14, PALETTE.muted, 'left', true);
+    text(SYSTEMS[state.systemIndex].name + ' CLUSTER', 16, 52, 14, PALETTE.muted, 'left', true);
     bar(250, 34, 200, 20, state.fuel / state.maxFuel, PALETTE.fuel, 'FUEL', Math.round(state.fuel) + ' / ' + state.maxFuel);
     bar(470, 34, 170, 20, state.hull / state.maxHull, PALETTE.hull, 'HULL', Math.round(state.hull) + ' / ' + state.maxHull);
     text('CRYSTALS', 668, 22, 14, PALETTE.muted, 'left', true);
@@ -569,8 +579,8 @@ export function createRenderer(canvas, seed) {
 
   // The mission objective, in large text under the HUD so it reads even
   // at contact-sheet size: the true site total (never a hardcoded number)
-  // and the hook, Zona Suar. Hidden while a discovery banner is up — the
-  // banner sits in the same band and would slice the line mid-word.
+  // and the hook, the Flare Zone. Hidden while a discovery banner is up —
+  // the banner sits in the same band and would slice the line mid-word.
   function drawObjective(state) {
     if (state.banner && state.bannerTime > 0) return;
     textOutlined('MISSION: FIND ' + SITES.length + ' SITES — BEWARE THE FLARE ZONE', 482, 116, 30, PALETTE.gold, 'center');
@@ -587,7 +597,7 @@ export function createRenderer(canvas, seed) {
   // The shop panel's rect, shared with draw(): the map labels and objects
   // whose box the panel would slice mid-word are not drawn at all (see
   // labelHidden / objectHidden), the same rule the title/win panels use.
-  const SHOP = { x: 232, y: 210, w: 496, h: 330 };
+  const SHOP = { x: 232, y: 180, w: 496, h: 520 };
 
   function drawShop(state) {
     if (!state.docked) return;
@@ -597,22 +607,103 @@ export function createRenderer(canvas, seed) {
     context.strokeStyle = PALETTE.gold;
     context.lineWidth = 3;
     context.strokeRect(x, y, w, h);
-    text('KENANGA STATION — UPGRADES', x + w / 2, y + 46, 26, PALETTE.gold, 'center', true);
-    text('Fuel full. Press 1 / 2 / 3 to buy.', x + w / 2, y + 76, 15, PALETTE.muted, 'center');
-    const defs = [
-      ['1', 'LARGE TANK', 'Max fuel 100 → 160', 40, state.upgrades.tank],
-      ['2', 'LONG-RANGE SCANNER', 'Scan range +60%', 30, state.upgrades.scanner],
-      ['3', 'HULL SHIELD', 'Hull +50, damage halved', 50, state.upgrades.shield],
-    ];
+    text(SYSTEMS[state.systemIndex].stationName + ' — UPGRADES', x + w / 2, y + 46, 26, PALETTE.gold, 'center', true);
+    text('Fuel full. Press 1–6 to buy. W — warp to next system.', x + w / 2, y + 76, 15, PALETTE.muted, 'center');
     let rowY = y + 116;
-    for (const [key, name, desc, cost, owned] of defs) {
-      text('[' + key + ']', x + 24, rowY, 20, PALETTE.cyan, 'left', true);
-      text(name, x + 76, rowY, 20, '#ffffff', 'left', true);
-      text(owned ? 'INSTALLED ✓' : cost + ' CRYSTALS', x + w - 24, rowY, 20, owned ? PALETTE.green : PALETTE.gold, 'right', true);
-      text(desc, x + 76, rowY + 24, 15, PALETTE.muted, 'left');
+    for (const def of UPGRADES) {
+      const owned = state.upgrades[def.id];
+      text('[' + def.key + ']', x + 24, rowY, 20, PALETTE.cyan, 'left', true);
+      text(def.name, x + 76, rowY, 20, '#ffffff', 'left', true);
+      text(owned ? 'INSTALLED ✓' : def.cost + ' CRYSTALS', x + w - 24, rowY, 20, owned ? PALETTE.green : PALETTE.gold, 'right', true);
+      text(def.desc, x + 76, rowY + 24, 15, PALETTE.muted, 'left');
       rowY += 62;
     }
     text('Your crystals: ' + state.kristal, x + w / 2, y + h - 22, 18, PALETTE.gold, 'center', true);
+  }
+
+  // The full-screen star map (M key): the three systems as coloured stars
+  // on warp lines, each with its discovered/total count, visited marker
+  // and the ship's position. Every count is read from the live state.
+  function drawStarMap(state) {
+    context.fillStyle = '#04060f';
+    context.fillRect(0, 0, FIELD.width, FIELD.height);
+    context.strokeStyle = PALETTE.gold;
+    context.lineWidth = 4;
+    context.strokeRect(24, 24, FIELD.width - 48, FIELD.height - 48);
+    text('STAR MAP — ' + SYSTEMS.length + ' STAR SYSTEMS • ' + SITES.length + ' SITES', 640, 110, 40, '#ffffff', 'center', true);
+    const xs = [320, 640, 960];
+    const cy = 420;
+    context.save();
+    context.strokeStyle = 'rgba(79, 208, 232, 0.7)';
+    context.lineWidth = 4;
+    context.setLineDash([14, 10]);
+    context.beginPath();
+    context.moveTo(xs[0], cy);
+    context.lineTo(xs[2], cy);
+    context.stroke();
+    context.restore();
+    for (let i = 0; i < SYSTEMS.length; i += 1) {
+      const sys = SYSTEMS[i];
+      const found = state.sites.filter((s) => s.system === i && s.discovered).length;
+      const total = state.sites.filter((s) => s.system === i).length;
+      const x = xs[i];
+      const g = context.createRadialGradient(x - 12, cy - 12, 6, x, cy, 52);
+      g.addColorStop(0, sys.starBody[0]);
+      g.addColorStop(0.6, sys.starBody[1]);
+      g.addColorStop(1, sys.starBody[2]);
+      context.fillStyle = g;
+      context.beginPath();
+      context.arc(x, cy, 52, 0, TAU);
+      context.fill();
+      if (i === state.systemIndex) {
+        context.strokeStyle = PALETTE.gold;
+        context.lineWidth = 5;
+        context.beginPath();
+        context.arc(x, cy, 64, 0, TAU);
+        context.stroke();
+        text('▲ YOU ARE HERE', x, cy - 88, 20, PALETTE.gold, 'center', true);
+      }
+      text(sys.name + ' CLUSTER', x, cy + 108, 28, '#ffffff', 'center', true);
+      text(found + ' / ' + total + ' SITES', x, cy + 146, 26, found === total ? PALETTE.green : PALETTE.gold, 'center', true);
+      text(state.visited[i] ? '✓ VISITED' : 'NOT VISITED YET', x, cy + 182, 20, state.visited[i] ? PALETTE.green : PALETTE.muted, 'center', true);
+    }
+    text('Warp: dock at a station, press W — costs 30 fuel (15 with Warp Drive).', 640, 700, 22, PALETTE.muted, 'center');
+    text('M — CLOSE MAP', 640, 750, 24, PALETTE.gold, 'center', true);
+  }
+
+  // The compact star map on the win screen: the three stars on a warp
+  // line under the victory panel, each ticked — the whole expedition in
+  // one strip. It sits below the panel (panel bottom ~650), never over it.
+  function drawWinStarMap(state) {
+    const cy = 736;
+    const xs = [342, 482, 622];
+    context.save();
+    context.strokeStyle = 'rgba(79, 208, 232, 0.7)';
+    context.lineWidth = 3;
+    context.setLineDash([10, 8]);
+    context.beginPath();
+    context.moveTo(xs[0], cy);
+    context.lineTo(xs[2], cy);
+    context.stroke();
+    context.setLineDash([]);
+    for (let i = 0; i < SYSTEMS.length; i += 1) {
+      const sys = SYSTEMS[i];
+      const g = context.createRadialGradient(xs[i] - 8, cy - 8, 4, xs[i], cy, 24);
+      g.addColorStop(0, sys.starBody[0]);
+      g.addColorStop(0.6, sys.starBody[1]);
+      g.addColorStop(1, sys.starBody[2]);
+      context.fillStyle = g;
+      context.beginPath();
+      context.arc(xs[i], cy, 24, 0, TAU);
+      context.fill();
+      context.strokeStyle = PALETTE.gold;
+      context.lineWidth = 2;
+      context.beginPath();
+      context.arc(xs[i], cy, 24, 0, TAU);
+      context.stroke();
+      text(sys.name + ' ✓', xs[i], cy + 52, 18, '#ffffff', 'center', true);
+    }
+    context.restore();
   }
 
   // The overlay panel's rect for the frame being painted, or null on
@@ -694,10 +785,11 @@ export function createRenderer(canvas, seed) {
 
   let stateRef = null;
 
-  /** Paint one frame: the map, then the HUD, log and the panel for the screen. */
-  function draw(state, screen, best) {
+  /** Paint one frame: the map, then the HUD, log and the panel for the screen.
+   * mapOpen paints the full-screen star map over everything. */
+  function draw(state, screen, best, mapOpen) {
     stateRef = state;
-    lastPaint = { state, screen, best };
+    lastPaint = { state, screen, best, mapOpen: !!mapOpen };
     // The overlay panel for this screen, if any: its rect is fixed before
     // the map is painted, so a map label that would be sliced by the
     // panel's edge is not drawn at all (see labelHidden).
@@ -706,10 +798,11 @@ export function createRenderer(canvas, seed) {
       spec = {
         title: 'SPACE EXPLORER',
         lines: [
-          'Kenanga Cluster Expedition — find ' + SITES.length + ' sites, then come home to the station.',
+          SYSTEMS.length + ' STAR SYSTEMS • ' + SITES.length + ' SITES • ' + UPGRADES.length + ' UPGRADES',
+          'Kenanga, Nilam and Kirana — find every site, then come home to Kenanga Station.',
           '↑ / W thrust  •  ← → turn  •  ↓ / S brake  •  Click-hold: thrust toward cursor',
-          'SPACE scan  •  E dock & refuel  •  1/2/3 buy upgrades  •  P pause  •  M mute',
-          'Beware: asteroids damage the hull, Kenanga\'s flares burn the ship.',
+          'SPACE scan  •  E dock & refuel  •  W warp (docked)  •  M star map  •  1–6 buy upgrades  •  P pause  •  N mute',
+          'Beware: asteroids damage the hull, the stars\' flares burn the ship.',
           'Best score: ' + best,
         ],
         prompt: 'PRESS ENTER TO START',
@@ -719,14 +812,18 @@ export function createRenderer(canvas, seed) {
     } else if (screen === SCREEN_WIN) {
       const stats = 'Crystals ' + state.kristal + '  •  Data ' + state.data + '  •  Time ' + fmtWin(state.missionTime) + '  •  SCORE ' + state.score;
       const lines = [stats, '', 'All ' + SITES.length + ' sites found — expedition complete!'];
-      for (const s of state.sites) lines.push('✓ ' + s.name);
+      for (let i = 0; i < SYSTEMS.length; i += 1) {
+        const found = state.sites.filter((s) => s.system === i && s.discovered).length;
+        const total = state.sites.filter((s) => s.system === i).length;
+        lines.push(SYSTEMS[i].name + ' CLUSTER — ' + found + ' / ' + total + ' ✓');
+      }
       spec = { title: 'MISSION COMPLETE', lines, prompt: 'PRESS ENTER TO PLAY AGAIN' };
     } else if (screen === SCREEN_LOSE) {
       spec = {
         title: state.outcomeReason || 'MISSION FAILED',
         lines: [
           'Discoveries: ' + state.discoveries + ' / ' + SITES.length + '   •   Crystals ' + state.kristal + '   •   Data ' + state.data,
-          'Don\'t give up — the Kenanga Cluster still waits.',
+          'Don\'t give up — the three clusters still wait.',
         ],
         prompt: 'PRESS R TO TRY AGAIN',
       };
@@ -756,8 +853,10 @@ export function createRenderer(canvas, seed) {
     drawDockPrompt(state, screen);
     if (spec) drawPanel(spec.title, spec.lines, spec.prompt);
     // The shop only exists during play: on the win screen the station
-    // panel would cover the MISI SELESAI panel.
+    // panel would cover the MISSION COMPLETE panel.
     if (screen === SCREEN_PLAY) drawShop(state);
+    if (screen === SCREEN_WIN) drawWinStarMap(state);
+    if (mapOpen) drawStarMap(state);
     function fmtWin(s) {
       const t = Math.max(0, Math.floor(s));
       return Math.floor(t / 60) + ':' + String(t % 60).padStart(2, '0');

@@ -1,22 +1,26 @@
 // The screenshot scenes behind ?shot=start|play|discover|end. Each one plays
 // the real rules forward from a fresh world for a fixed number of steps,
-// steered by a deterministic autopilot (seek the nearest undiscovered site,
-// brake near it, scan, collect helium when low, dock-refuel at the station),
-// so the frame is what a short game really looks like and the same seed
-// always gives the same frame. The autopilot is exported so the node unit
-// test can drive the same code to a win.
-import { SCAN, STAR, STATION } from './config.js';
+// steered by a deterministic autopilot (seek the next undiscovered site on
+// the expedition route, brake near it, scan, collect helium when low,
+// dock-refuel at the station, warp to the next system when the route
+// leaves this one), so the frame is what a short game really looks like
+// and the same seed always gives the same frame. The autopilot is exported
+// so the node unit test can drive the same code to a win.
+import { SCAN, SITES, STAR, STATION, SYSTEMS, UPGRADES } from './config.js';
 import { EVENT_DISCOVER, EVENT_LOSE, EVENT_WIN } from './world.js';
 import { SCREEN_LOSE, SCREEN_PLAY, SCREEN_TITLE, SCREEN_WIN } from './render.js';
 
 const TAU = Math.PI * 2;
 
-// The expedition route, in order: the near planets first, then the volcanic
-// world, the new near-start worlds, the dusk world, the derelict in the
-// nebula, the ice world, and finally far Puspa. Flying it in order is also
-// what makes the staged screenshots read. Rimba stays third so the staged
-// play shot still catches it mid-scan at 2 discoveries.
-const ROUTE = ['katala', 'samudra', 'rimba', 'lumut', 'safir', 'bara', 'senja', 'melati', 'eska', 'puspa'];
+// The expedition route, in order: Kenanga's 10, then Nilam's 10, then
+// Kirana's 10. Inside each system the near planets come first, then the
+// volcanic world, the new near-start worlds, the dusk world, the derelict
+// in the nebula, the ice world, and finally the farthest garden — the
+// same slot order in every system, so flying it in order is what makes
+// the staged screenshots read. Rimba stays third so the staged play shot
+// still catches it mid-scan at 2 discoveries.
+const SLOT_ORDER = [1, 0, 2, 8, 7, 3, 9, 6, 4, 5];
+const ROUTE = SYSTEMS.flatMap((sys, i) => SLOT_ORDER.map((slot) => SITES[i * 10 + slot].id));
 
 function dist(ax, ay, bx, by) {
   const dx = bx - ax;
@@ -31,6 +35,15 @@ function angleDiff(a, b) {
   return d;
 }
 
+/** The next undiscovered site on the expedition route, or null. */
+function nextSite(world) {
+  for (const id of ROUTE) {
+    const s = world.state.sites.find((site) => site.id === id);
+    if (s && !s.discovered) return s;
+  }
+  return null;
+}
+
 /**
  * One control frame for the autopilot. It never touches the DOM; it only
  * reads world.state and returns the same ctrl object world.step takes.
@@ -38,17 +51,18 @@ function angleDiff(a, b) {
 export function autopilot(world, opts) {
   const state = world.state;
   const ship = state.ship;
-  const ctrl = { thrust: false, turn: 0, brake: false, scan: false, dock: false, buy: null, mouse: null };
+  const ctrl = { thrust: false, turn: 0, brake: false, scan: false, dock: false, warp: false, buy: null, mouse: null };
 
-  // Docked: buy what we can afford, then leave once the tank is full.
+  // Docked: buy what we can afford (in shop order), then warp on if the
+  // route's next site is in another system, else undock and fly on.
   if (state.docked) {
-    const order = ['tank', 'scanner', 'shield'];
-    for (const id of order) {
-      if (!state.upgrades[id]) {
-        const cost = { tank: 40, scanner: 30, shield: 50 }[id];
-        if (state.kristal >= cost) { ctrl.buy = id; return ctrl; }
-      }
+    for (const def of UPGRADES) {
+      if (!state.upgrades[def.id] && state.kristal >= def.cost) { ctrl.buy = def.id; return ctrl; }
     }
+    const next = nextSite(world);
+    // All sites found and not home yet: warp toward Kenanga.
+    if (!next && state.systemIndex !== 0) { ctrl.warp = true; return ctrl; }
+    if (next && next.system !== state.systemIndex) { ctrl.warp = true; return ctrl; }
     ctrl.dock = true;
     return ctrl;
   }
@@ -56,15 +70,30 @@ export function autopilot(world, opts) {
   const speed = Math.sqrt(ship.vx * ship.vx + ship.vy * ship.vy);
 
   // Pick a destination: helium when nearly dry, the station when low, else
-  // the next undiscovered site on the expedition route. A scan in progress
-  // keeps its target. opts.dockNow (the staged shop shot) heads for the
-  // station instead of the route, once any scan in progress has finished.
+  // the next undiscovered site on the expedition route — or the station
+  // when that site is in another system, so the ship can warp to it.
+  // A scan in progress keeps its target. opts.dockNow (the staged shop
+  // shot) heads for the station instead of the route, once any scan in
+  // progress has finished.
   let target = null;
   let targetKind = 'site';
   if (state.scanningId) {
     target = state.sites.find((s) => s.id === state.scanningId) || null;
   }
   if (!target && opts && opts.dockNow) {
+    target = STATION;
+    targetKind = 'station';
+  }
+  if (!target) {
+    const next = nextSite(world);
+    if (next && next.system !== state.systemIndex) {
+      target = STATION;
+      targetKind = 'station';
+    }
+  }
+  // All sites found and not home yet: head for this system's station so
+  // the ship can warp home (Kenanga is the next system after Kirana).
+  if (!target && !nextSite(world) && state.systemIndex !== 0) {
     target = STATION;
     targetKind = 'station';
   }
@@ -81,10 +110,8 @@ export function autopilot(world, opts) {
     targetKind = 'station';
   }
   if (!target) {
-    for (const id of ROUTE) {
-      const s = state.sites.find((site) => site.id === id);
-      if (s && !s.discovered) { target = s; targetKind = 'site'; break; }
-    }
+    const next = nextSite(world);
+    if (next) { target = next; targetKind = 'site'; }
   }
   if (!target) {
     target = STATION;
@@ -134,7 +161,8 @@ export function autopilot(world, opts) {
     ctrl.thrust = true;
   }
 
-  // Dock when close to the station and we came here to refuel or to win.
+  // Dock when close to the station and we came here to refuel, to warp, or
+  // to win.
   if (targetKind === 'station' && dTarget <= STATION.dockRadius - 12) ctrl.dock = true;
 
   // Scan: fire only when the route target itself is in range, so the pilot
@@ -186,16 +214,16 @@ export function stageShot(name, world) {
     runPilot(world, 600, (state) => state.discoveries >= 3);
     runPilot(world, 600, (state) => {
       if (!state.docked || state.discoveries < 3) return false;
-      const owned = state.upgrades.tank || state.upgrades.scanner || state.upgrades.shield;
+      const owned = UPGRADES.some((u) => state.upgrades[u.id]);
       return (owned && state.kristal > 0) || (!owned && state.kristal < 30);
     }, (w) => autopilot(w, { dockNow: true }));
     return { screen: SCREEN_PLAY, best: 0 };
   }
   if (name === 'play') {
     runPilot(world, 900, (state) => {
-      const rimba = state.sites.find((s) => s.id === 'rimba');
+      const rimba = state.sites.find((s) => s.id === 'kenanga-rimba');
       return state.discoveries === 2
-        && state.scanningId === 'rimba'
+        && state.scanningId === 'kenanga-rimba'
         && state.scanProgress > 0.15
         && state.ship.thrusting
         && Math.hypot(state.ship.x - rimba.x, state.ship.y - rimba.y) < 260;
@@ -203,8 +231,12 @@ export function stageShot(name, world) {
     return { screen: SCREEN_PLAY, best: 0 };
   }
   if (name === 'discover') {
-    runPilot(world, 900, (state, events) => (
-      (events & EVENT_DISCOVER) && state.discoveries >= 3 && state.bannerTime > 1.7
+    // The discovery must happen IN THE NILAM SYSTEM: the autopilot flies
+    // Kenanga's whole route, warps, then scans Nilam's first site, so the
+    // frame proves the multi-system depth (NILAM CLUSTER in the HUD, the
+    // 11th discovery on the counter, a Nilam world in the banner).
+    runPilot(world, 3600, (state, events) => (
+      (events & EVENT_DISCOVER) && state.systemIndex === 1 && state.bannerTime > 1.7
     ));
     // Let the ship fly on toward the next site for 1.25 s, so it is clear
     // of the banner and visibly thrusting, while the banner is still fresh.
@@ -212,6 +244,6 @@ export function stageShot(name, world) {
     return { screen: SCREEN_PLAY, best: 0 };
   }
   // end: play to the win (or a loss, which still shows a real end screen).
-  runPilot(world, 1500, (state) => state.outcome === 'win' || state.outcome === 'lose');
+  runPilot(world, 3600, (state) => state.outcome === 'win' || state.outcome === 'lose');
   return { screen: world.state.outcome === 'win' ? SCREEN_WIN : SCREEN_LOSE, best: world.state.score };
 }

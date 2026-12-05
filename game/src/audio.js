@@ -76,6 +76,7 @@ export function createAudio() {
       } catch { /* ignore */ }
     },
     pickup() { tone(880, 0.12, 'sine', 0.22, 1320); },
+    warp() { tone(280, 0.7, 'sine', 0.22, 980); },
     scan() { tone(420, 0.7, 'sine', 0.18, 1400); },
     discovery() {
       tone(523, 0.22, 'triangle', 0.25);
