@@ -608,7 +608,7 @@ export function createRenderer(canvas, seed) {
     context.lineWidth = 3;
     context.strokeRect(x, y, w, h);
     text(SYSTEMS[state.systemIndex].stationName + ' — UPGRADES', x + w / 2, y + 46, 26, PALETTE.gold, 'center', true);
-    text('Fuel full. Press 1–6 to buy. W — warp to next system.', x + w / 2, y + 76, 15, PALETTE.muted, 'center');
+    text('Fuel full, hull repaired. Press 1–6 to buy. W — warp.', x + w / 2, y + 76, 15, PALETTE.muted, 'center');
     let rowY = y + 116;
     for (const def of UPGRADES) {
       const owned = state.upgrades[def.id];

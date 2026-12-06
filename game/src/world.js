@@ -200,9 +200,14 @@ export function createWorld(random) {
     state.docked = true;
     state.shopOpen = true;
     state.fuel = state.maxFuel;
+    // A station services the whole ship, not just the tank: docking
+    // repairs the hull to full, so a crew that flies home carefully
+    // finishes the expedition in one piece instead of limping in
+    // battered — and a hull lost between stations still ends the run.
+    state.hull = state.maxHull;
     ship.vx = 0; ship.vy = 0;
     const stationName = SYSTEMS[state.systemIndex].stationName;
-    log('Docked at ' + stationName + '. Fuel full.');
+    log('Docked at ' + stationName + '. Fuel full, hull repaired.');
     // Home is Kenanga Station only: docking elsewhere with every site
     // found does not win — the expedition ends where it started.
     if (state.discoveries === SITES.length && state.systemIndex === 0) {
@@ -288,7 +293,7 @@ export function createWorld(random) {
     state.lowFuelWarned = false; state.flareWarned = false;
     state.stepCount = 0;
     log('Mission started. Explore 3 star systems, find ' + SITES.length + ' sites.');
-    log('Kenanga Station is home — dock (E) to refuel.');
+    log('Kenanga Station is home — dock (E) to refuel and repair.');
   }
 
   /**

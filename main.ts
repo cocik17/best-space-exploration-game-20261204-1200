@@ -7,20 +7,25 @@
 // make.fun library. This is the English UI variant: every user-facing
 // string in the game is English ("SPACE EXPLORER", "MISSION COMPLETE",
 // "KENANGA STATION — UPGRADES", "MISSION: FIND 30 SITES — BEWARE THE
-// FLARE ZONE"), while the mechanics are unchanged from the Indonesian
-// original — 30 discovery sites across 3 star systems (Kenanga, Nilam,
-// Kirana), 6 station upgrades, warp between systems, the same routes,
-// hazards, fuel and hull.
+// FLARE ZONE"). The game grew from the Indonesian original to 30 discovery
+// sites across 3 star systems (Kenanga, Nilam, Kirana), 6 station upgrades,
+// warp between systems, and a hull economy in which docking at a station
+// refuels and repairs the ship; the cover stages a late-game moment
+// (22 of 30 sites found, mid-scan of the 23rd in the Kirana system) so
+// the first frame already shows a deep expedition.
 //
 // The revised shot set (December 2026) leads with live gameplay instead of
-// the title screen: 1-jelajah.jpg (?shot=play) is the cover, then 2-toko.jpg
-// (?shot=shop, the station shop open with an upgrade bought), 3-penemuan.jpg
-// (?shot=discover, a discovery in the Nilam system — the second of three —
-// so the frame proves the multi-system depth) and 4-misi.jpg (?shot=end,
-// the win screen with its star map). The game itself grew to 30 discovery
-// sites (9 planets + 1 derelict in each of 3 star systems) and 6 station
-// upgrades; every count the game shows derives from those lists, so the
-// screenshots and the dossier always agree on the numbers.
+// the title screen: 1-jelajah.jpg (?shot=play) is the cover — a late-game
+// frame, 22 of 30 sites found, mid-scan of forest planet Lestari in the
+// Kirana system, the third of three — then 2-toko.jpg (?shot=shop, the station
+// shop open at a Nilam dock with 12 discoveries and four upgrades
+// installed), 3-penemuan.jpg (?shot=discover, the 21st discovery, also in
+// Kirana, so the frame proves the multi-system depth) and 4-misi.jpg
+// (?shot=end, the win screen with its star map and a fully repaired hull).
+// The game itself grew to 30 discovery sites (9 planets + 1 derelict in
+// each of 3 star systems) and 6 station upgrades; every count the game
+// shows derives from those lists, so the screenshots and the dossier
+// always agree on the numbers.
 //
 // Serve it locally with `node serve.ts`, then open http://localhost:8080.
 // Outside the grader's container, MAKEFUN_OUTPUT_DIR stands in for /output:

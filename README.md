@@ -23,7 +23,7 @@ node serve.ts
 | ↓ / S | Brake |
 | Click-hold | Thrust toward the cursor |
 | Space | Scan the nearest site |
-| E | Dock at the station / undock |
+| E | Dock at the station (refuel + repair hull) / undock |
 | W (docked) | Warp to the next system (30 fuel, 15 with Warp Drive) |
 | M | Open / close the star map |
 | 1 – 6 | Buy an upgrade in the station shop |

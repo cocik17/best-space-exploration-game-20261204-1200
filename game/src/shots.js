@@ -17,8 +17,11 @@ const TAU = Math.PI * 2;
 // volcanic world, the new near-start worlds, the dusk world, the derelict
 // in the nebula, the ice world, and finally the farthest garden — the
 // same slot order in every system, so flying it in order is what makes
-// the staged screenshots read. Rimba stays third so the staged play shot
-// still catches it mid-scan at 2 discoveries.
+// the staged screenshots read. The cover catches the route late: the
+// 23rd discovery, forest planet Lestari in Kirana, mid-scan — the
+// 24th–26th Kirana targets were probed and rejected, because during
+// their scans the ship sits inside the star's flare zone (Fajar), on a
+// screen edge (Mawar), or under a colliding label (Anggrek).
 const SLOT_ORDER = [1, 0, 2, 8, 7, 3, 9, 6, 4, 5];
 const ROUTE = SYSTEMS.flatMap((sys, i) => SLOT_ORDER.map((slot) => SITES[i * 10 + slot].id));
 
@@ -204,39 +207,53 @@ export function stageShot(name, world) {
     return { screen: SCREEN_TITLE, best: 0 };
   }
   if (name === 'shop') {
-    // Two phases. First fly the route until three discoveries are banked
-    // (45+ kristal — enough for the cheapest upgrade with some left over).
+    // Two phases. First fly the route until twelve discoveries are banked
+    // (180+ kristal — enough for several upgrades with some left over).
     // Then steer straight for the station and dock: while docked the
     // autopilot buys what it can afford, so the frame shows the shop open
-    // with a purchase made and kristal left over. The plain autopilot
-    // almost never docks mid-route — helium keeps the tank full — so the
-    // forced dock run is what makes this shot exist at all.
-    runPilot(world, 600, (state) => state.discoveries >= 3);
+    // with several upgrades installed and kristal left over. The plain
+    // autopilot almost never docks mid-route — helium keeps the tank full
+    // — so the forced dock run is what makes this shot exist at all.
+    // The stop needs four upgrades installed, or three with kristal to
+    // spare: with twelve discoveries banked both are reached at the
+    // Nilam dock, and the frame never waits on an exact kristal count.
+    runPilot(world, 600, (state) => state.discoveries >= 12);
     runPilot(world, 600, (state) => {
-      if (!state.docked || state.discoveries < 3) return false;
-      const owned = UPGRADES.some((u) => state.upgrades[u.id]);
-      return (owned && state.kristal > 0) || (!owned && state.kristal < 30);
+      if (!state.docked || state.discoveries < 12) return false;
+      const owned = UPGRADES.filter((u) => state.upgrades[u.id]).length;
+      return owned >= 4 || (owned >= 3 && state.kristal > 0);
     }, (w) => autopilot(w, { dockNow: true }));
     return { screen: SCREEN_PLAY, best: 0 };
   }
   if (name === 'play') {
+    // The cover is a LATE-GAME frame, not the opening: the autopilot
+    // flies the whole Kenanga and Nilam legs and well into Kirana, and
+    // the frame stops mid-scan of forest planet Lestari — the 23rd of 30
+    // discoveries, 22 banked — with the ship thrusting beside it, scan
+    // progress past 40% and the Kirana cluster in the HUD. The stop also
+    // requires the ship clear of the star's flare zone (over 200 px
+    // away), so the frame never shows the ship flying through the star.
+    // Same mechanism as before (a fresh world, the real autopilot, a
+    // fixed stop), only the stop moved from 2 discoveries to 22.
     runPilot(world, 900, (state) => {
-      const rimba = state.sites.find((s) => s.id === 'kenanga-rimba');
-      return state.discoveries === 2
-        && state.scanningId === 'kenanga-rimba'
-        && state.scanProgress > 0.15
+      const rimba = state.sites.find((s) => s.id === 'kirana-rimba');
+      return state.discoveries === 22
+        && state.scanningId === 'kirana-rimba'
+        && state.scanProgress > 0.4
         && state.ship.thrusting
-        && Math.hypot(state.ship.x - rimba.x, state.ship.y - rimba.y) < 260;
+        && Math.hypot(state.ship.x - rimba.x, state.ship.y - rimba.y) < 260
+        && Math.hypot(state.ship.x - STAR.x, state.ship.y - STAR.y) > 200;
     });
     return { screen: SCREEN_PLAY, best: 0 };
   }
   if (name === 'discover') {
-    // The discovery must happen IN THE NILAM SYSTEM: the autopilot flies
-    // Kenanga's whole route, warps, then scans Nilam's first site, so the
-    // frame proves the multi-system depth (NILAM CLUSTER in the HUD, the
-    // 11th discovery on the counter, a Nilam world in the banner).
+    // The discovery must happen IN THE KIRANA SYSTEM: the autopilot flies
+    // Kenanga's and Nilam's whole routes, warps, then scans Kirana's first
+    // site, so the frame proves the multi-system depth (KIRANA CLUSTER in
+    // the HUD, the 21st discovery on the counter, a Kirana world in the
+    // banner).
     runPilot(world, 3600, (state, events) => (
-      (events & EVENT_DISCOVER) && state.systemIndex === 1 && state.bannerTime > 1.7
+      (events & EVENT_DISCOVER) && state.systemIndex === 2 && state.bannerTime > 1.7
     ));
     // Let the ship fly on toward the next site for 1.25 s, so it is clear
     // of the banner and visibly thrusting, while the banner is still fresh.
